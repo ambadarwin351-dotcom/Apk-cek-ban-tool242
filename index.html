@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#0d1240">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Abou Al-Meta — Cek Ban WhatsApp</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192-v19.png">
+  <link rel="apple-touch-icon" href="icons/icon-192-v19.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    /* Capture très tôt l'invite d'installation native de Chrome (fenêtre Installer / Annuler). */
+    window.__installPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__installPrompt = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      window.__installPrompt = null;
+    });
+  </script>
+</head>
+<body>
+  <!-- Écran de lancement "WELCOME..." (horreur / glitch) -->
+  <section class="intro" id="intro" aria-label="Écran de lancement">
+    <div class="intro-poster" aria-hidden="true"></div>
+    <div class="intro-vignette" aria-hidden="true"></div>
+    <div class="intro-scan" aria-hidden="true"></div>
+    <div class="intro-noise" aria-hidden="true"></div>
+    <div class="intro-core">
+      <div class="intro-eyes" aria-hidden="true"><i></i><i></i></div>
+      <div class="intro-line" id="introLine">WELCOME...</div>
+      <div class="intro-sub" id="introSub">initialisation du système</div>
+      <div class="intro-bar"><i id="introBar"></i></div>
+    </div>
+    <div class="intro-hint" id="introHint">touche l'écran pour passer</div>
+  </section>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <h1 class="brand">Abou Al-Meta</h1>
+      <button class="dots" id="menuBtn" aria-label="menu">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <div class="menu" id="menu" hidden>
+      <button id="downloadBtn" class="menu-dl" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/>
+        </svg>
+        <span>Download app</span>
+      </button>
+      <button id="supportBtn">Support</button>
+      <button id="aboutBtn">À propos</button>
+    </div>
+
+    <!-- Barre rapide : 3 boutons en haut -->
+    <nav class="quickbar" aria-label="Actions rapides">
+      <button class="qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour">
+        <span class="q-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>
+          </svg>
+        </span>
+        <span class="q-txt">MISE À JOUR</span>
+        <i class="q-spin" aria-hidden="true"></i>
+      </button>
+      <button class="qbtn q-support" id="devSupportBtn" type="button" aria-label="Support développeur">
+        <span class="q-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.6"/><rect x="17.5" y="13" width="4" height="6" rx="1.6"/><path d="M20 19a3 3 0 0 1-3 3h-3"/>
+          </svg>
+        </span>
+        <span class="q-txt">DEV SUPPORT</span>
+      </button>
+      <button class="qbtn q-ban" id="banWaBtn" type="button" aria-label="BAN WhatsApp Premium">
+        <span class="q-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+            <path d="M3 18h18l-1.6-9-4.4 4-3-6-3 6-4.4-4L3 18zm0 2h18v1.6H3z"/>
+          </svg>
+        </span>
+        <span class="q-txt">BAN WHATSAPP 🩸</span>
+      </button>
+    </nav>
+
+    <main class="content">
+      <div class="select-wrap">
+        <select id="tool" aria-label="tool">
+          <option value="meta" selected>Abou Al-Meta</option>
+        </select>
+        <span class="caret"></span>
+      </div>
+
+      <div class="phone-row">
+        <div class="cc" id="ccBox">
+          <span class="plus">+</span>
+          <input id="cc" inputmode="numeric" maxlength="4" value="242" aria-label="country code">
+        </div>
+        <input id="num" class="number" type="tel" inputmode="numeric" autocomplete="off"
+               placeholder="" aria-label="WhatsApp number">
+      </div>
+
+      <figure class="hero">
+        <img src="img/hero.jpg" alt="" draggable="false">
+      </figure>
+
+      <button class="name-btn" id="checkBtn" type="button">CHECK</button>
+    </main>
+
+    <footer class="bottom">
+      <div class="signature">V19.0.9986 · Dev : Natsu Tech</div>
+    </footer>
+  </div>
+
+  <!-- Scanning overlay -->
+  <section class="overlay" id="scan" hidden>
+    <div class="scan-box">
+      <div class="radar">
+        <div class="ring"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+        <div class="core"></div>
+      </div>
+      <div class="target-line">TARGET <b id="scanTarget">+242 —</b></div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+
+  <!-- Result overlay -->
+  <section class="overlay" id="result" hidden>
+    <div class="result-box">
+      <div class="res-badge" id="resBadge">DÉMO</div>
+      <div class="res-label">CIBLE / TARGET</div>
+      <div class="res-number" id="resNumber">+242 —</div>
+      <div class="res-country" id="resCountry"></div>
+
+      <div class="res-status" id="resStatus">
+        <span class="dot"></span><span id="resStatusText">—</span>
+      </div>
+
+      <p class="res-note" id="resNote"></p>
+
+      <div class="res-advice" id="resAdvice" hidden>
+        <h3>Comment débanir ce numéro ?</h3>
+        <p>Ce numéro n'est pas enregistré sur WhatsApp : il est soit <b>banni</b>, soit jamais inscrit. S'il est banni, tu peux demander un réexamen gratuit :</p>
+        <ul>
+          <li>Dans WhatsApp : <b>⋮ → Aide → Nous contacter</b>, puis choisis <b>« Compte banni »</b> et remplis le formulaire avec ton numéro.</li>
+          <li>Ou écris depuis l'e-mail lié au compte à <b>support@support.whatsapp.com</b> en indiquant ton numéro au format international.</li>
+          <li>Désinstalle tout WhatsApp modifié (GB WhatsApp, WhatsApp Plus…) : c'est la cause n°1 des bannissements.</li>
+          <li>Évite les envois massifs et les groupes ajoutés sans accord ; attends la réponse (souvent 24–48 h) avant de réessayer.</li>
+        </ul>
+        <p class="res-advice-foot">La demande est gratuite. Si le numéro n'a jamais été inscrit sur WhatsApp, il faut d'abord y créer un compte.</p>
+      </div>
+
+      <div class="res-actions">
+        <a class="ghost" id="waLink" target="_blank" rel="noopener">Ouvrir WhatsApp</a>
+        <button class="ghost" id="copyBtn" type="button">Copier</button>
+      </div>
+      <button class="primary res-back" id="againBtn" type="button">← Retour</button>
+    </div>
+  </section>
+
+  <!-- Support sheet -->
+  <section class="overlay" id="support" hidden>
+    <div class="about-box support-box">
+      <h2>Support</h2>
+      <div class="support-body">
+        <h3>Que signifie le résultat ?</h3>
+        <p><b>🟢 ACTIF</b> : le numéro est enregistré sur WhatsApp, le compte existe.<br>
+           <b>🔴 BANNI / NON ENREGISTRÉ</b> : le numéro n'existe pas sur WhatsApp (jamais inscrit ou banni).<br>
+           <b>⚠️ VÉRIFICATION IMPOSSIBLE</b> : le service n'a pas pu répondre, réessaie plus tard.</p>
+
+        <h3>Comment la vérification fonctionne-t-elle ?</h3>
+        <p>L'app lit en direct la page officielle <b>wa.me</b> de WhatsApp avec un agent mobile Android. WhatsApp n'ajoute le marqueur <b>wame_code</b> que pour les numéros réellement enregistrés : c'est ce marqueur qui décide entre ACTIF et BANNI.</p>
+
+        <h3>Ce que l'app ne peut pas savoir</h3>
+        <p>WhatsApp ne publie pas d'API officielle donnant l'état « banni ». Un numéro banni et un numéro jamais inscrit donnent donc le même résultat : <b>NON ENREGISTRÉ</b>. Un téléphone éteint ou hors ligne ne change rien : le compte reste ACTIF tant qu'il existe.</p>
+
+        <h3>Numéro banni : que faire ?</h3>
+        <p>Dans WhatsApp : <b>⋮ → Aide → Nous contacter → « Compte banni »</b>, ou par e-mail à <b>support@support.whatsapp.com</b>. Retire tout WhatsApp modifié (GB WhatsApp, etc.) : c'est la cause la plus fréquente de bannissement. La demande de réexamen est gratuite.</p>
+
+        <h3>Mise à jour de l'application</h3>
+        <p>L'app installée se met à jour toute seule : à chaque lancement elle vérifie si une nouvelle version est en ligne et se recharge. Rien à faire.</p>
+
+        <h3>Confidentialité</h3>
+        <p>Seul le numéro saisi est envoyé au service de vérification. Aucun résultat n'est enregistré, aucune donnée personnelle n'est demandée.</p>
+      </div>
+      <p class="support-foot">Abou Al-Meta · V19.0.9986 · Dev : Natsu Tech</p>
+      <button class="primary" id="supportClose" type="button">OK</button>
+    </div>
+  </section>
+
+  <!-- About sheet -->
+  <section class="overlay" id="about" hidden>
+    <div class="about-box">
+      <h2>Abou Al-Meta</h2>
+      <p>Outil de vérification de numéro WhatsApp.<br>Entre un numéro puis appuie sur <b>CHECK</b>.</p>
+      <p id="aboutMode"></p>
+      <button class="primary" id="aboutClose" type="button">OK</button>
+    </div>
+  </section>
+
+  <!-- Mise à jour disponible -->
+  <section class="overlay" id="update" hidden>
+    <div class="about-box upd-box">
+      <div class="upd-ring" aria-hidden="true"><i></i></div>
+      <h2>Mise à jour disponible</h2>
+      <p class="upd-vers"><span id="updCur">—</span> <b>→</b> <span id="updNew">—</span></p>
+      <p>Une nouvelle version de l'application est en ligne. Installe-la pour avoir les derniers correctifs et boutons.</p>
+      <div class="upd-actions">
+        <button class="primary" id="updGo" type="button">Mettre à jour</button>
+        <button class="ghost" id="updLater" type="button">Plus tard</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Abonnement Premium (animation BAN WHATSAPP) -->
+  <section class="prem" id="prem" hidden aria-live="polite">
+    <div class="prem-bg" aria-hidden="true"></div>
+    <div class="prem-core">
+      <div class="prem-crown" aria-hidden="true">
+        <span class="prem-halo"></span>
+        <svg viewBox="0 0 64 64" width="76" height="76" fill="none">
+          <defs>
+            <linearGradient id="premGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#b8860b"/>
+            </linearGradient>
+          </defs>
+          <path d="M8 46 4 16l14 12L32 8l14 20 14-12-4 30z" fill="url(#premGold)" stroke="#fff6c9" stroke-width="1.6" stroke-linejoin="round"/>
+          <rect x="8" y="48" width="48" height="7" rx="2.5" fill="url(#premGold)" stroke="#fff6c9" stroke-width="1.2"/>
+          <circle cx="32" cy="30" r="4.6" fill="#fff8d6"/>
+          <circle cx="18.5" cy="34" r="2.6" fill="#fff8d6"/>
+          <circle cx="45.5" cy="34" r="2.6" fill="#fff8d6"/>
+        </svg>
+      </div>
+      <div class="prem-title">PREMIUM</div>
+      <div class="prem-sub">BAN WHATSAPP · ACCÈS VIP</div>
+      <div class="prem-load" aria-hidden="true"><i></i></div>
+      <div class="prem-badges" aria-hidden="true">
+        <span>◆</span><span>★</span><span>♛</span><span>★</span><span>◆</span>
+      </div>
+      <div class="prem-msg" id="premMsg">Pls Contact Dev Natsu</div>
+    </div>
+  </section>
+
+  <!-- Bouton flottant : chaîne WhatsApp -->
+  <a class="wa-fab" id="waFab" href="https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g"
+     target="_blank" rel="noopener" aria-label="Suivre la chaîne WhatsApp">
+    <svg viewBox="0 0 24 24" width="30" height="30" fill="#fff" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+    </svg>
+    <span class="wa-ping" aria-hidden="true"></span>
+  </a>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

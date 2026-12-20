@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Abou Al-Meta — Cek Ban WhatsApp",
+  "short_name": "Abou Al-Meta",
+  "description": "Vérificateur de numéro WhatsApp",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1240",
+  "theme_color": "#0d1240",
+  "lang": "fr",
+  "dir": "ltr",
+  "icons": [
+    { "src": "icons/icon-192-v19.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-v19.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-v19.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
