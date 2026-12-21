@@ -132,8 +132,8 @@ function refreshState() {
 // Service de vérification : sur le domaine Vercel on appelle /api/check en relatif ;
 // depuis n'importe quel autre hébergement (GitHub Pages, aperçu, fichier local) on appelle
 // la fonction Vercel en absolu (CORS ouvert), pour que toutes les copies fonctionnent.
-const VERCEL_HOST = 'apk-cek-ban.vercel.app';
-const VERCEL_ORIGIN = 'https://apk-cek-ban.vercel.app/';
+const VERCEL_HOST = 'dentsu-cek-ban.vercel.app';
+const VERCEL_ORIGIN = 'https://dentsu-cek-ban.vercel.app/';
 const LOCAL_API = (location.hostname === VERCEL_HOST ? '' : VERCEL_ORIGIN) + 'api/check?number=';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

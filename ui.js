@@ -29,7 +29,7 @@
   const BAN_PRICE = 500;
   const DEV_WHATSAPP = 'https://wa.me/242053323191';
   const DEV_CHANNEL = 'https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g';
-  const SHARE_URL = 'https://apk-cek-ban.vercel.app/';
+  const SHARE_URL = 'https://dentsu-cek-ban.vercel.app/';
 
   const LANG_NAMES = {
     fr: { flag: '🇫🇷', label: 'Français' },
