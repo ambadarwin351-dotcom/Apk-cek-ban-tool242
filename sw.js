@@ -1,4 +1,4 @@
-const CACHE = 'dentsu-cek-V20.2.3';
+const CACHE = 'dentsu-cek-V20.3.0';
 const ASSETS = [
   './',
   './index.html',
@@ -13,9 +13,18 @@ const ASSETS = [
   './icons/icon-512-v19.png',
 ];
 
+/*
+ * Mode hors ligne : tout ce dont l'app a besoin pour s'afficher (coquille HTML,
+ * styles, scripts, traductions, logo, icônes, manifest) est mis en cache dès
+ * l'installation. L'app s'ouvre ensuite sans Internet : Home, Rewards, Setting,
+ * langues et thème restent consultables. Seules la vérification d'un numéro
+ * (/api/check) et la lecture de la vidéo bonus ont besoin de la connexion.
+ */
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -27,19 +36,46 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Réseau d'abord (pour recevoir les mises à jour automatiquement), cache en secours hors ligne.
-// Le service de vérification (/api/...) n'est jamais mis en cache.
+/*
+ * Stratégie :
+ *  - ouverture de l'app (navigation) : réseau d'abord, sinon index.html en cache ;
+ *  - fichiers de l'app : cache d'abord (démarrage instantané, même hors ligne)
+ *    puis mise à jour en arrière-plan quand le réseau répond ;
+ *  - /api/... : jamais mis en cache, toujours en direct.
+ */
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+
+  const isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  if (isNav) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))
+    );
+    return;
+  }
+
   e.respondWith(
-    fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+    caches.match(req).then((hit) => {
+      const fromNet = fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => hit || caches.match('./index.html'));
+      return hit || fromNet;
+    })
   );
 });

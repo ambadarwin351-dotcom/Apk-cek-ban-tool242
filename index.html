@@ -41,6 +41,7 @@
   </section>
 
   <div class="app" id="app">
+    <div class="offline-bar" id="offlineBar" role="status" aria-live="polite" hidden data-i18n="offline.bar">📴 Hors ligne · consultation seule</div>
     <header class="topbar">
       <button class="dots" id="menuBtn" aria-label="menu">
         <span></span><span></span><span></span>
@@ -88,13 +89,38 @@
           </figure>
 
           <button class="name-btn" id="checkBtn" type="button">CHECK</button>
-
-          <p class="home-tip" id="homeTip">🪙 Gagne des pièces dans Rewards et débloque BAN WHATSAPP 🩸 dans Setting.</p>
         </div>
 
         <footer class="bottom">
           <div class="signature" id="signature"><span data-ver></span> · Dev : NatsuTech's / Alva'sDev 🇨🇬</div>
         </footer>
+      </section>
+
+      <!-- ======================= BAN WHATS ======================= -->
+      <section class="page" id="page-ban" hidden>
+        <div class="pg-head">
+          <h2 class="pg-title">BAN WHATS 🩸</h2>
+          <p class="pg-sub" data-i18n="banx.sub">Entre un numéro WhatsApp et lance le script de bannissement.</p>
+        </div>
+
+        <div class="ban-card">
+          <div class="ban-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 5 6v5.5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5V6l-7-3z"/><path d="m9.3 9.5 5.4 5.4M14.7 9.5l-5.4 5.4"/>
+            </svg>
+          </div>
+          <div class="phone-row ban-row" id="banPhoneRow">
+            <div class="cc" id="banCcBox">
+              <span class="plus">+</span>
+              <input id="banCc" inputmode="numeric" maxlength="4" value="242" aria-label="country code">
+            </div>
+            <input id="banNum" class="number" type="tel" inputmode="numeric" autocomplete="off" placeholder="" aria-label="WhatsApp number to ban">
+          </div>
+          <button class="name-btn ban-btn" id="banBtn" type="button">BAN</button>
+        </div>
+
+        <p class="ban-note" data-i18n="banx.note">Animation de démonstration : aucun signalement réel n’est envoyé à Meta.</p>
+        <div class="spacer"></div>
       </section>
 
       <!-- ======================= REWARDS ======================= -->
@@ -186,7 +212,7 @@
         <div class="set-group">
           <button class="set-row qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour">
             <span class="row-lbl">Mise à jour</span>
-            <span class="row-val q-badge" id="updateBadge" data-ver>V20.2.3</span>
+            <span class="row-val q-badge" id="updateBadge" data-ver>V20.3.0</span>
             <i class="q-spin" aria-hidden="true"></i>
             <span class="row-chev" data-icon="chev"></span>
           </button>
@@ -260,7 +286,7 @@
           </button>
           <div class="set-row static">
             <span class="row-lbl" data-i18n="set.version">Version</span>
-            <span class="row-val" id="verVal" data-ver>V20.2.3</span>
+            <span class="row-val" id="verVal" data-ver>V20.3.0</span>
           </div>
           <button class="set-row" type="button" data-sub="appinfo">
             <span class="row-lbl" data-i18n="set.appinfo">Informations sur l'application</span>
@@ -281,7 +307,7 @@
       </section>
     </main>
 
-    <!-- ======================= BARRE DU BAS (3 boutons) ======================= -->
+    <!-- ======================= BARRE DU BAS (4 boutons : HOME, BAN, REWARDS, SETTING) ======================= -->
     <nav class="tabbar" id="tabbar" aria-label="Navigation">
       <div class="tabbar-in">
         <button class="tab is-active" type="button" data-tab="home" aria-label="Home">
@@ -291,6 +317,14 @@
             </svg>
           </span>
           <span class="tab-lbl">Home</span>
+        </button>
+        <button class="tab" type="button" data-tab="ban" aria-label="BAN WHATS">
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 5 6v5.5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5V6l-7-3z"/><path d="m9.3 9.5 5.4 5.4M14.7 9.5l-5.4 5.4"/>
+            </svg>
+          </span>
+          <span class="tab-lbl">BAN WHATS</span>
         </button>
         <button class="tab" type="button" data-tab="rewards" aria-label="Rewards">
           <span class="tab-ico" aria-hidden="true">
@@ -415,6 +449,37 @@
       <div class="upd-actions">
         <button class="primary" id="updGo" type="button">Mettre à jour</button>
         <button class="ghost" id="updLater" type="button">Plus tard</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Animation BAN WHATS (flip + journal + rapport Meta) -->
+  <section class="ban-fx" id="banFx" hidden aria-live="polite">
+    <div class="ban-fx-bg" aria-hidden="true"></div>
+    <div class="ban-fx-core">
+      <div class="ban-flip" id="banFlip" aria-hidden="true">
+        <div class="ban-flip-in">
+          <div class="ban-face ban-face-a">
+            <svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5V6l-7-3z"/><path d="m9.3 9.5 5.4 5.4M14.7 9.5l-5.4 5.4"/></svg>
+            <b id="banFlipA">SCAN</b>
+          </div>
+          <div class="ban-face ban-face-b">
+            <svg viewBox="0 0 24 24" width="54" height="54" fill="currentColor" aria-hidden="true"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.8l5.2-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.1.8.8-3-.2-.3a8 8 0 1 1 7.1 3.9zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1-.1.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-2-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4.2-.4-.1-.4c-.1-.1-.5-1.3-.7-1.8-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.7 2.6 4.1 3.6.6.2 1 .4 1.4.5.6.2 1.1.2 1.5.1.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1 0-.1-.2-.2-.4-.3z"/></svg>
+            <b id="banFlipB">BAN</b>
+          </div>
+        </div>
+      </div>
+      <div class="ban-fx-title">BAN WHATS</div>
+      <div class="ban-fx-sub" data-i18n="banx.fxSub">SCRIPT DE BANNISSEMENT · EN COURS</div>
+      <div class="ban-fx-target" id="banFxTarget">+242 —</div>
+      <div class="ban-fx-bar" aria-hidden="true"><i id="banFxBar"></i></div>
+      <div class="ban-fx-log" id="banFxLog" aria-hidden="true"></div>
+      <div class="ban-fx-done" id="banFxDone" hidden>
+        <div class="ban-fx-stamp" aria-hidden="true">BANNI</div>
+        <h3 data-i18n="banx.doneTitle">SCRIPT LANCÉ</h3>
+        <p data-i18n="banx.doneSub">Les serveurs Meta ont reçu le signalement de ce numéro. Il sera banni dans quelques minutes.</p>
+        <p class="ban-fx-eta"><span data-i18n="banx.eta">Bannissement prévu dans</span> <b id="banFxEta">02:59</b></p>
+        <button class="sh-btn ghost" type="button" id="banFxClose" data-i18n="video.close">Fermer</button>
       </div>
     </div>
   </section>

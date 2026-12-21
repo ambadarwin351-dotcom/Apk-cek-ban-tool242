@@ -98,6 +98,14 @@ function toast(msg) {
   toast._t = setTimeout(() => { t.hidden = true; }, 1900);
 }
 
+// Message « hors ligne » dans la langue choisie (même source que l'interface : ui-i18n.js).
+function offlineMessage() {
+  let lang = 'fr';
+  try { lang = (JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {}).lang || 'fr'; } catch (e) {}
+  const dict = (window.DENTSU_I18N || {})[lang] || (window.DENTSU_I18N || {}).fr || {};
+  return dict['offline.check'] || 'Hors ligne : la vérification a besoin d’Internet. L’app reste consultable.';
+}
+
 // ---------------- input handling ----------------
 const onlyDigits = (el, max) => {
   el.addEventListener('input', () => {
@@ -188,6 +196,9 @@ async function realCheck(full) {
 }
 
 async function startCheck() {
+  // La vérification interroge le service en ligne : sans réseau, on prévient tout de suite
+  // (l'app reste consultable hors ligne : Home, BAN WHATS, Rewards, Setting, langues, thème).
+  if (navigator.onLine === false) { toast(offlineMessage()); return; }
   const cc = ccEl.value.replace(/\D/g, '');
   let rest = numEl.value.replace(/\D/g, '');
   // Si l'utilisateur a tapé le numéro au format international (ex. 242 06 514 1056)
@@ -424,7 +435,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.2.3';
+const APP_VERSION = 'V20.3.0';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.

@@ -1,6 +1,8 @@
 /* dentsu_cek V20 — interface applicative (chargée après app.js)
  *
- *  - barre du bas HOME / REWARDS / SETTING
+ *  - barre du bas HOME / BAN WHATS / REWARDS / SETTING
+ *  - BAN WHATS : page dédiée (numéro + bouton BAN) + animation simulée
+ *  - mode hors ligne : bandeau d'information quand le réseau manque
  *  - Rewards : solde de pièces, check-in quotidien 7 jours, vidéo bonus (+100 / jour)
  *  - Setting : actions rapides (Mise à jour, Dev support, BAN WHATSAPP), sous-pages
  *  - Login local, thème clair/sombre, notifications, 4 langues (fr, en, ar RTL, es)
@@ -10,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.2.3';
+  const APP_VERSION = 'V20.3.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -230,7 +232,7 @@
   }
 
   /* ===================== Barre du bas / pages ===================== */
-  const PAGES = { home: 'page-home', rewards: 'page-rewards', settings: 'page-settings' };
+  const PAGES = { home: 'page-home', ban: 'page-ban', rewards: 'page-rewards', settings: 'page-settings' };
   let currentTab = 'home';
 
   function showTab(name, opts) {
@@ -249,6 +251,7 @@
     if (m) m.hidden = true;
     // Le bouton Login n'apparaît en haut à droite que sur la page Setting.
     document.body.classList.toggle('tab-settings', name === 'settings');
+    if (name === 'ban') paintBanReady();
     if (name === 'rewards') renderRewards();
     if (name === 'settings') renderBanBadge();
     if (!opts || !opts.keepScroll) {
@@ -502,6 +505,157 @@
     premTimers.push(setTimeout(() => { msg.classList.remove('show'); msg.classList.add('hide'); }, 2400));
     premTimers.push(setTimeout(() => prem.classList.add('gone'), 2700));
     premTimers.push(setTimeout(() => { endPremium(true); }, 3100));
+  }
+
+  /* ===================== BAN WHATS : page + animation (démonstration) =====================
+   * L'animation est simulée de bout en bout : rien n'est envoyé à Meta et aucun numéro
+   * n'est banni. Elle sert uniquement à montrer le déroulé (scan, signalement, script). */
+  const banCc = $('banCc');
+  const banNum = $('banNum');
+  const banGo = $('banBtn');
+  const BAN_FX_STEPS = [
+    { t: 180,  p: 7,   w: 'SCAN',   l: '> init  ban-engine .................. ok' },
+    { t: 820,  p: 16,  w: 'SCAN',   l: '> cible  __NUM__' },
+    { t: 1460, p: 28,  w: 'META',   l: '> lookup compte WhatsApp ........... trouvé' },
+    { t: 2100, p: 40,  w: 'META',   l: '> ouverture canal signalement ...... ok' },
+    { t: 2740, p: 52,  w: 'SIGNAL', l: '> collecte preuves (3/3) ........... ok' },
+    { t: 3380, p: 62,  w: 'SIGNAL', l: '> envoi signalement Meta .......... 1/3' },
+    { t: 4020, p: 72,  w: 'SCRIPT', l: '> envoi signalement Meta .......... 2/3' },
+    { t: 4660, p: 83,  w: 'SCRIPT', l: '> envoi signalement Meta .......... 3/3' },
+    { t: 5300, p: 93,  w: 'BAN',    l: '> file bannissement ................ ok' },
+    { t: 5940, p: 100, w: 'BAN',    l: '> serveurs Meta : signalement recu ... OK' },
+  ];
+  const BAN_FX_DONE_AT = 6400;
+  const BAN_ETA_START = 2 * 60 + 59;   // 02:59
+  let banTimers = [];
+  let banEtaTimer = null;
+  let banEtaLeft = 0;
+  let banFlipSide = 0;
+  let banRunning = false;
+  let banDoneShown = false;
+
+  function clearBanTimers() {
+    banTimers.forEach(clearTimeout);
+    banTimers = [];
+    if (banEtaTimer) { clearInterval(banEtaTimer); banEtaTimer = null; }
+  }
+
+  function paintBanReady() {
+    if (!banGo || !banCc || !banNum) return;
+    const cc = banCc.value.replace(/\D/g, '');
+    const num = banNum.value.replace(/\D/g, '');
+    banGo.classList.toggle('ready', cc.length >= 1 && cc.length <= 4 && num.length >= 6);
+  }
+
+  // Même lecture du numéro que sur Home (app.js) : indicatif + numéro, indicatif retiré s'il est saisi en double.
+  function banParse() {
+    const cc = banCc.value.replace(/\D/g, '');
+    let rest = banNum.value.replace(/\D/g, '');
+    if (rest.startsWith('00' + cc) && rest.length - cc.length - 2 >= 6) rest = rest.slice(2 + cc.length);
+    else if (rest.startsWith(cc) && rest.length - cc.length >= 6) rest = rest.slice(cc.length);
+    if (!cc || cc.length > 4) return { err: true };
+    if (rest.length < 6) return { err: true };
+    const full = cc + rest;
+    if (full.length > 15) return { err: true };
+    return { full: full, shown: prettyNumber(cc, rest) };
+  }
+
+  // Carte qui se retourne : la face cachée reçoit le mot suivant, puis la carte pivote de 180°.
+  function banFlipTo(word) {
+    const inn = document.querySelector('#banFlip .ban-flip-in');
+    if (!inn) return;
+    const next = banFlipSide ? 0 : 1;
+    const el = $(next ? 'banFlipB' : 'banFlipA');
+    if (el) el.textContent = word;
+    banFlipSide = next;
+    inn.classList.toggle('flip', next === 1);
+  }
+
+  function paintBanEta() {
+    const eta = $('banFxEta');
+    if (!eta) return;
+    const m = Math.floor(banEtaLeft / 60);
+    const sec = banEtaLeft % 60;
+    eta.textContent = (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function closeBanFx() {
+    const fx = $('banFx');
+    clearBanTimers();
+    banRunning = false;
+    banDoneShown = false;
+    if (!fx) return;
+    fx.hidden = true;
+    fx.classList.remove('is-done');
+    const done = $('banFxDone'); if (done) done.hidden = true;
+    const log = $('banFxLog'); if (log) log.innerHTML = '';
+    const bar = $('banFxBar'); if (bar) bar.style.width = '0%';
+    const inn = document.querySelector('#banFlip .ban-flip-in'); if (inn) inn.classList.remove('flip');
+    banFlipSide = 0;
+    const fa = $('banFlipA'); if (fa) fa.textContent = 'SCAN';
+    const fb = $('banFlipB'); if (fb) fb.textContent = 'META';
+  }
+
+  function showBanDone() {
+    const fx = $('banFx');
+    const done = $('banFxDone');
+    if (!fx || !done) return;
+    banDoneShown = true;
+    banFlipTo('BAN');
+    fx.classList.add('is-done');
+    done.hidden = false;
+    banEtaLeft = BAN_ETA_START;
+    paintBanEta();
+    if (banEtaTimer) clearInterval(banEtaTimer);
+    banEtaTimer = setInterval(() => {
+      if (banEtaLeft > 0) banEtaLeft--;
+      paintBanEta();
+    }, 1000);
+  }
+
+  function startBanFx(full, shown) {
+    const fx = $('banFx');
+    if (!fx) return;
+    closeBanFx();
+    const target = $('banFxTarget');
+    const bar = $('banFxBar');
+    const log = $('banFxLog');
+    const done = $('banFxDone');
+    banRunning = true;
+    banDoneShown = false;
+    fx.hidden = false;
+    if (done) done.hidden = true;
+    if (log) log.innerHTML = '';
+    if (bar) bar.style.width = '0%';
+    if (target) target.textContent = shown || ('+' + full);
+    BAN_FX_STEPS.forEach((st) => {
+      banTimers.push(setTimeout(() => {
+        if (log) {
+          const d = document.createElement('div');
+          d.textContent = st.l.replace('__NUM__', '+' + full);
+          log.appendChild(d);
+          log.scrollTop = log.scrollHeight;
+        }
+        if (bar) bar.style.width = st.p + '%';
+        banFlipTo(st.w);
+      }, st.t));
+    });
+    banTimers.push(setTimeout(showBanDone, BAN_FX_DONE_AT));
+  }
+
+  function onBanGo() {
+    if (banRunning || !banCc || !banNum) return;
+    const p = banParse();
+    if (p.err) { notify(t('banx.bad')); return; }
+    startBanFx(p.full, p.shown);
+  }
+
+  /* ===================== Hors ligne : bandeau d'information ===================== */
+  function paintOffline() {
+    const bar = $('offlineBar');
+    const off = navigator.onLine === false;
+    if (bar) bar.hidden = !off;
+    document.body.classList.toggle('is-offline', off);
   }
 
   /* ===================== Vidéo bonus (+100) ===================== */
@@ -876,9 +1030,36 @@
       ban.onclick = () => { if (premDone) endPremium(true); };
     }
 
+    // BAN WHATS : page dédiée (numéro + bouton BAN → animation simulée)
+    if (banCc && banNum) {
+      const digits = (el, max) => el.addEventListener('input', () => {
+        el.value = el.value.replace(/\D/g, '').slice(0, max);
+        paintBanReady();
+      });
+      digits(banCc, 4);
+      digits(banNum, 14);
+      const row = $('banPhoneRow');
+      if (row) {
+        [banCc, banNum].forEach((el) => {
+          el.addEventListener('focus', () => row.classList.add('focus'));
+          el.addEventListener('blur', () => row.classList.remove('focus'));
+        });
+      }
+      banCc.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); banNum.focus(); } });
+      banNum.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onBanGo(); } });
+    }
+    if (banGo) banGo.onclick = onBanGo;
+    const banFxClose = $('banFxClose');
+    if (banFxClose) banFxClose.onclick = () => closeBanFx();
+    const banFxEl = $('banFx');
+    if (banFxEl) banFxEl.addEventListener('click', (e) => { if (e.target === banFxEl && banDoneShown) closeBanFx(); });
+    paintBanReady();
+
     // Échap : fermer l'élément ouvert le plus haut
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      const bfx = $('banFx');
+      if (bfx && !bfx.hidden) { if (banDoneShown) closeBanFx(); return; }
       if (zoom && !zoom.hidden) { zoom.hidden = true; return; }
       if (videoWrap && !videoWrap.hidden) { closeVideo(); return; }
       if (premDone) { endPremium(true); return; }
@@ -901,6 +1082,11 @@
     paintNotif();
     paintLoginButton();
     showTab('home');
+
+    // Hors ligne : bandeau visible dès que le réseau manque, masqué dès qu'il revient.
+    paintOffline();
+    window.addEventListener('online', paintOffline);
+    window.addEventListener('offline', paintOffline);
 
     // Le bouton BAN WHATSAPP de Setting est piloté ici.
     const banBtn = document.getElementById('banWaBtn');

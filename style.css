@@ -2454,3 +2454,267 @@ body.light .hero img {
   box-shadow: none;
   filter: drop-shadow(0 8px 20px rgba(37, 211, 102, .32));
 }
+
+/* ==========================================================================
+   V20.3 — BAN WHATSAPP dans la barre du bas + bandeau hors ligne
+   ========================================================================== */
+.tabbar-in .tab[data-tab="ban"] .tab-ico svg { width: 24px; height: 24px; }
+
+.offline-bar {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 86;
+  max-width: calc(100% - 24px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(30, 22, 8, .94);
+  border: 1px solid rgba(255, 176, 32, .45);
+  color: #ffcf7a;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+  pointer-events: none;
+  animation: fade .2s ease;
+}
+.offline-bar[hidden] { display: none; }
+body.light .offline-bar { background: #fff7e6; border-color: rgba(180, 110, 0, .35); color: #8a5a00; box-shadow: 0 8px 20px rgba(0, 0, 0, .12); }
+
+/* ==========================================================================
+   V20.3 — Home : texte sous le logo retiré, CHECK descendu à sa place
+   ========================================================================== */
+#page-home .content { padding-top: 22px; padding-bottom: 18px; }
+#page-home .content .name-btn { margin-top: 46px; }
+#page-home .bottom { padding: 10px 0 14px; }
+
+/* ==========================================================================
+   V20.3 — Page BAN WHATS (numéro + bouton BAN) et animation simulée #banFx
+   ========================================================================== */
+.ban-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 6px auto 0;
+  padding: 22px 18px 24px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgba(255, 59, 78, .10), rgba(255, 255, 255, .025) 55%);
+  border: 1px solid rgba(255, 80, 96, .22);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .35);
+}
+.ban-ico {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  color: #ff5a6b;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 90, 107, .30), rgba(255, 59, 78, .08) 70%);
+  border: 1px solid rgba(255, 90, 107, .35);
+  box-shadow: 0 0 26px rgba(255, 59, 78, .22);
+}
+.phone-row.ban-row {
+  direction: ltr;
+  width: 100%;
+  max-width: 320px;
+  margin: 22px auto 0;
+}
+.ban-btn {
+  margin: 22px auto 0;
+  width: 156px;
+  height: 54px;
+  border-radius: 14px;
+  border: 0;
+  background: linear-gradient(160deg, #ff4759, #c4172c);
+  color: #fff;
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  box-shadow: 0 5px 0 #7c0d1b, 0 12px 26px rgba(255, 59, 78, .32);
+  cursor: pointer;
+  transition: transform .1s ease, filter .15s ease, box-shadow .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ban-btn.ready { background: linear-gradient(160deg, #ff5b6c, #d81f36); filter: saturate(1.1); }
+.ban-btn:active { transform: translateY(3px) scale(.98); box-shadow: 0 2px 0 #7c0d1b, 0 6px 14px rgba(255, 59, 78, .3); }
+.ban-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.ban-note {
+  margin: 14px auto 0;
+  max-width: 320px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--u-dim);
+}
+body.light .ban-card { background: linear-gradient(165deg, rgba(255, 59, 78, .08), #ffffff 60%); border-color: rgba(220, 38, 38, .22); box-shadow: 0 12px 28px rgba(15, 23, 42, .08); }
+body.light .ban-note { color: #6b7280; }
+body.light .ban-ico { color: #d81f36; background: radial-gradient(circle at 35% 28%, rgba(255, 59, 78, .20), rgba(255, 59, 78, .05) 70%); border-color: rgba(216, 31, 54, .3); }
+
+/* ---------- Animation BAN WHATS (plein écran) ---------- */
+.ban-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 130;                       /* au-dessus de Premium (120), de la tabbar (70) et du toast (80) */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: radial-gradient(120% 85% at 50% 18%, #230912 0%, #0a070b 52%, #040406 100%);
+  animation: prem-in .25s ease;
+}
+.ban-fx[hidden] { display: none; }
+.ban-fx-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 4px),
+    radial-gradient(60% 40% at 50% 0%, rgba(255, 59, 78, .22), transparent 70%);
+  animation: ban-scan 1.6s linear infinite;
+}
+@keyframes ban-scan { from { background-position: 0 0, 0 0; } to { background-position: 0 4px, 0 0; } }
+.ban-fx-core {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 360px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.ban-flip { width: 112px; height: 112px; perspective: 720px; margin-bottom: 16px; }
+.ban-flip-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .42s cubic-bezier(.3, .7, .3, 1.2);
+}
+.ban-flip-in.flip { transform: rotateY(180deg); }
+.ban-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: linear-gradient(160deg, #1f2129, #0d0f14);
+  color: #ff4d5e;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 77, 94, .12);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.ban-face b {
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 14px;
+  letter-spacing: 3px;
+  color: #ffd7dc;
+}
+.ban-face-b {
+  transform: rotateY(180deg);
+  background: linear-gradient(160deg, #35101a, #150609);
+  color: #ff2f45;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 47, 69, .28), 0 0 26px rgba(255, 47, 69, .28);
+}
+.ban-fx.is-done .ban-flip { animation: ban-beat 1.1s ease-in-out infinite; }
+@keyframes ban-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+.ban-fx-title { font-size: 22px; font-weight: 800; letter-spacing: 2.5px; color: #fff; }
+.ban-fx-sub { margin-top: 5px; font-size: 10px; font-weight: 700; letter-spacing: 1.6px; color: #ff6b7a; }
+.ban-fx-target {
+  margin-top: 14px;
+  max-width: 100%;
+  padding: 7px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .1);
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 12.5px;
+  letter-spacing: .4px;
+  color: #fff;
+  direction: ltr;
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.ban-fx-bar { width: 100%; height: 6px; margin-top: 16px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.ban-fx-bar i {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff3b4e, #ff9a5c);
+  box-shadow: 0 0 12px rgba(255, 59, 78, .7);
+  transition: width .55s ease;
+}
+.ban-fx-log {
+  direction: ltr;
+  width: 100%;
+  height: 150px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid rgba(255, 255, 255, .07);
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 10.5px;
+  line-height: 1.65;
+  text-align: left;
+  color: #93e3ab;
+  overflow: hidden;
+}
+.ban-fx-log div { animation: ban-line .22s ease both; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes ban-line { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+.ban-fx-done { width: 100%; margin-top: 16px; animation: ban-pop .4s cubic-bezier(.2, .9, .3, 1.2) both; }
+.ban-fx-done[hidden] { display: none; }
+@keyframes ban-pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.ban-fx-stamp {
+  display: inline-block;
+  padding: 5px 16px 6px;
+  border: 3px solid #ff3b4e;
+  border-radius: 10px;
+  color: #ff3b4e;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  text-indent: 6px;
+  transform: rotate(-7deg);
+  text-shadow: 0 0 18px rgba(255, 59, 78, .6);
+  box-shadow: 0 0 24px rgba(255, 59, 78, .28), inset 0 0 14px rgba(255, 59, 78, .2);
+  animation: ban-stamp .5s cubic-bezier(.2, 1.5, .4, 1) both, ban-blink 1.5s ease-in-out .7s infinite;
+}
+@keyframes ban-stamp { from { opacity: 0; transform: rotate(-7deg) scale(2.2); } to { opacity: 1; transform: rotate(-7deg) scale(1); } }
+@keyframes ban-blink { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+.ban-fx-done h3 { margin: 10px 0 0; font-size: 19px; font-weight: 800; letter-spacing: .6px; color: #fff; }
+.ban-fx-done p { margin: 7px 0 0; font-size: 12.5px; line-height: 1.55; color: #c9cbd1; }
+.ban-fx-done .ban-fx-eta { margin-top: 10px; font-size: 12px; color: #ffb4bc; }
+.ban-fx-done .ban-fx-eta b {
+  display: inline-block;
+  direction: ltr;
+  margin-left: 4px;
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 17px;
+  letter-spacing: 1px;
+  color: #fff;
+}
+[dir="rtl"] .ban-fx-done .ban-fx-eta b { margin-left: 0; margin-right: 4px; }
+.ban-fx-done .sh-btn { margin-top: 16px; padding: 0 26px; }
+@media (max-height: 640px) {
+  .ban-flip { width: 86px; height: 86px; margin-bottom: 10px; }
+  .ban-face svg { width: 40px; height: 40px; }
+  .ban-fx-log { height: 112px; }
+}
