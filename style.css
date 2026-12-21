@@ -2398,3 +2398,39 @@ body.light #page-settings .switch { background: #d5d8de; }
 .video-msg { font-size: 12px; }
 .ban-done h3 { font-size: 18px; }
 .ban-done .ban-sub { font-size: 12px; }
+
+/* ==========================================================================
+   V20.2.2 — « Comment gagner des pièces » compact + vraies icônes SVG
+   ========================================================================== */
+.how-list { display: flex; flex-direction: column; gap: 10px; }
+.how-step {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px 14px 11px 11px;
+  border-radius: 16px;
+  border: 1px solid var(--u-line);
+  background: var(--u-card);
+}
+.how-ico {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 6px 14px rgba(0, 0, 0, .32);
+}
+.how-ico svg { display: block; }
+.how-ico.ico-1 { background: linear-gradient(145deg, #5b7cff 0%, #3049c9 55%, #1c2a78 100%); }
+.how-ico.ico-2 { background: linear-gradient(145deg, #a46bff 0%, #6a34c9 55%, #3a1a78 100%); }
+.how-ico.ico-3 { background: linear-gradient(145deg, #ffd45c 0%, #f0a51c 55%, #9c5f08 100%); color: #4a2c00; }
+.how-txt { flex: 1; min-width: 0; }
+.how-title { display: block; font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--u-text); }
+.how-desc { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.45; color: var(--u-dim); }
+body.light .how-step { background: #fff; border-color: rgba(15, 23, 42, .10); }
+body.light .how-title { color: #111827; }
+body.light .how-desc { color: #5b6472; }
+[dir="rtl"] .how-step { text-align: right; }

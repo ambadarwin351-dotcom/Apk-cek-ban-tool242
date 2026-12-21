@@ -1,9 +1,9 @@
-# dentsu_cek — V20.2.1
+# dentsu_cek — V20.2.2
 
 PWA de vérification de numéros WhatsApp avec barre du bas **HOME / REWARDS / SETTING**.
 
 - **HOME** : vérification du numéro (CHECK), Login local (nom + n° WhatsApp), tip. Le bouton Login n'apparaît en haut à droite que sur **Setting**.
-- **REWARDS** : pièces 🪙, check-in quotidien 7 jours (D1..D7 : +20/+25/+30/+35/+45/+60/+100), vidéo bonus **+100** (3×/jour, `REWARD_VIDEO_URL`, récompense à la fin de la lecture), 3 étapes illustrées (toucher pour zoomer).
+- **REWARDS** : pièces 🪙, check-in quotidien 7 jours (D1..D7 : +20/+25/+30/+35/+45/+60/+100), vidéo bonus **+100** (3×/jour, `REWARD_VIDEO_URL`, récompense à la fin de la lecture), 3 étapes compactes avec icônes SVG.
 - **SETTING** : liste native groupée — Mise à jour, Support développeur, BAN WHATSAPP 🩸 (500 pièces), Langue (FR / EN / AR RTL / ES), Mode clair, Notifications, Partage, Contributeurs, Rejoindre le Dev, Aide, Confidentialité, Politique, Vérifier les mises à jour, Version, Infos, À propos, Support.
 - **BAN WHATSAPP** : 500 pièces → animation Premium → écran de succès + lien WhatsApp du dev.
 
@@ -14,7 +14,7 @@ PWA de vérification de numéros WhatsApp avec barre du bas **HOME / REWARDS / S
 - `app.js` : vérification (`/api/check`, repli sur le domaine officiel), scan, PWA, mise à jour, intro skippable, `APP_VERSION`.
 - `ui-i18n.js` : traductions fr / en / ar / es (`window.DENTSU_I18N`).
 - `ui.js` : logique (onglets, Rewards, Setting, Login, BAN, vidéo bonus, thème, langues).
-- `sw.js` : cache `dentsu-cek-V20.2.1` (réseau d'abord).
+- `sw.js` : cache `dentsu-cek-V20.2.2` (réseau d'abord).
 - `manifest.webmanifest` : nom `dentsu_cek`.
 - `api/check.js`, `src/worker.js` : service `/api/check`.
 
