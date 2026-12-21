@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.3.0';
+  const APP_VERSION = 'V20.4.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -513,17 +513,18 @@
   const banCc = $('banCc');
   const banNum = $('banNum');
   const banGo = $('banBtn');
+  // w = numéro du mot (banx.w1..w5), l = ligne du journal (banx.log[0..9]) : tout suit la langue.
   const BAN_FX_STEPS = [
-    { t: 180,  p: 7,   w: 'SCAN',   l: '> init  ban-engine .................. ok' },
-    { t: 820,  p: 16,  w: 'SCAN',   l: '> cible  __NUM__' },
-    { t: 1460, p: 28,  w: 'META',   l: '> lookup compte WhatsApp ........... trouvé' },
-    { t: 2100, p: 40,  w: 'META',   l: '> ouverture canal signalement ...... ok' },
-    { t: 2740, p: 52,  w: 'SIGNAL', l: '> collecte preuves (3/3) ........... ok' },
-    { t: 3380, p: 62,  w: 'SIGNAL', l: '> envoi signalement Meta .......... 1/3' },
-    { t: 4020, p: 72,  w: 'SCRIPT', l: '> envoi signalement Meta .......... 2/3' },
-    { t: 4660, p: 83,  w: 'SCRIPT', l: '> envoi signalement Meta .......... 3/3' },
-    { t: 5300, p: 93,  w: 'BAN',    l: '> file bannissement ................ ok' },
-    { t: 5940, p: 100, w: 'BAN',    l: '> serveurs Meta : signalement recu ... OK' },
+    { t: 180,  p: 7,   w: 1, l: 0 },
+    { t: 820,  p: 16,  w: 1, l: 1 },
+    { t: 1460, p: 28,  w: 2, l: 2 },
+    { t: 2100, p: 40,  w: 2, l: 3 },
+    { t: 2740, p: 52,  w: 3, l: 4 },
+    { t: 3380, p: 62,  w: 3, l: 5 },
+    { t: 4020, p: 72,  w: 4, l: 6 },
+    { t: 4660, p: 83,  w: 4, l: 7 },
+    { t: 5300, p: 93,  w: 5, l: 8 },
+    { t: 5940, p: 100, w: 5, l: 9 },
   ];
   const BAN_FX_DONE_AT = 6400;
   const BAN_ETA_START = 2 * 60 + 59;   // 02:59
@@ -592,8 +593,8 @@
     const bar = $('banFxBar'); if (bar) bar.style.width = '0%';
     const inn = document.querySelector('#banFlip .ban-flip-in'); if (inn) inn.classList.remove('flip');
     banFlipSide = 0;
-    const fa = $('banFlipA'); if (fa) fa.textContent = 'SCAN';
-    const fb = $('banFlipB'); if (fb) fb.textContent = 'META';
+    const fa = $('banFlipA'); if (fa) fa.textContent = t('banx.w1');
+    const fb = $('banFlipB'); if (fb) fb.textContent = t('banx.w2');
   }
 
   function showBanDone() {
@@ -601,7 +602,7 @@
     const done = $('banFxDone');
     if (!fx || !done) return;
     banDoneShown = true;
-    banFlipTo('BAN');
+    banFlipTo(t('banx.w5'));
     fx.classList.add('is-done');
     done.hidden = false;
     banEtaLeft = BAN_ETA_START;
@@ -628,16 +629,18 @@
     if (log) log.innerHTML = '';
     if (bar) bar.style.width = '0%';
     if (target) target.textContent = shown || ('+' + full);
+    const logLines = (I18N[LANG] && I18N[LANG]['banx.log']) || I18N.fr['banx.log'] || [];
+    const logTxt = (idx) => String(logLines[idx] || '').replace('{full}', full);
     BAN_FX_STEPS.forEach((st) => {
       banTimers.push(setTimeout(() => {
         if (log) {
           const d = document.createElement('div');
-          d.textContent = st.l.replace('__NUM__', '+' + full);
+          d.textContent = '> ' + logTxt(st.l);
           log.appendChild(d);
           log.scrollTop = log.scrollHeight;
         }
         if (bar) bar.style.width = st.p + '%';
-        banFlipTo(st.w);
+        banFlipTo(t('banx.w' + st.w));
       }, st.t));
     });
     banTimers.push(setTimeout(showBanDone, BAN_FX_DONE_AT));
@@ -927,6 +930,13 @@
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       el.textContent = t(el.getAttribute('data-i18n'));
     });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      el.innerHTML = t(el.getAttribute('data-i18n-html'));
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+    });
+    document.title = t('meta.title');
     const langVal = $('langVal');
     if (langVal) langVal.textContent = LANG_NAMES[lang].label;
     const openBadge = document.querySelector('#devSupportBtn .q-badge');
@@ -945,9 +955,9 @@
     const box = $('zoomBox');
     if (!wrap || !box) return;
     const art = '<span class="ad-art art-' + step + '" aria-hidden="true">' +
-      (step === 1 ? '<span class="ad-art-skip">Skip ›</span>' : step === 2 ? '<span class="ad-art-play">▶</span>' : '<span class="ad-art-coin">🪙</span>') + '</span>';
+      (step === 1 ? '<span class="ad-art-skip">' + esc(t('zoom.skip')) + '</span>' : step === 2 ? '<span class="ad-art-play">▶</span>' : '<span class="ad-art-coin">🪙</span>') + '</span>';
     box.innerHTML = art +
-      '<span class="step-pill">Step ' + step + '</span>' +
+      '<span class="step-pill">' + esc(t('zoom.step')) + ' ' + step + '</span>' +
       '<span class="step-title">' + esc(t('rewards.step' + step)) + '</span>' +
       '<span class="step-desc">' + esc(t('rewards.step' + step + 'd')) + '</span>' +
       '<button class="zoom-close" type="button">' + esc(t('video.close')) + '</button>';

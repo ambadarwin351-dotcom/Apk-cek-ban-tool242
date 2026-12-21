@@ -98,13 +98,31 @@ function toast(msg) {
   toast._t = setTimeout(() => { t.hidden = true; }, 1900);
 }
 
-// Message « hors ligne » dans la langue choisie (même source que l'interface : ui-i18n.js).
-function offlineMessage() {
-  let lang = 'fr';
-  try { lang = (JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {}).lang || 'fr'; } catch (e) {}
-  const dict = (window.DENTSU_I18N || {})[lang] || (window.DENTSU_I18N || {}).fr || {};
-  return dict['offline.check'] || 'Hors ligne : la vérification a besoin d’Internet. L’app reste consultable.';
+// Langue choisie (même stockage que l'interface) et traductions pour les textes écrits ici.
+function curLang() {
+  try { return (JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {}).lang || 'fr'; } catch (e) { return 'fr'; }
 }
+function L(key, vars) {
+  const I = window.DENTSU_I18N || {};
+  const dict = I[curLang()] || I.fr || {};
+  let v = dict[key];
+  if (v == null) v = (I.fr || {})[key];
+  if (v == null) return key;
+  if (vars && typeof v === 'string') v = v.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
+  return v;
+}
+// Nom de pays affiché dans la langue de l'app (repli : nom français de COUNTRIES).
+function countryName(iso, fallback) {
+  try {
+    if (typeof Intl !== 'undefined' && Intl.DisplayNames) {
+      const n = new Intl.DisplayNames([curLang()], { type: 'region' }).of(iso);
+      if (n && n !== iso) return n;
+    }
+  } catch (e) {}
+  return fallback;
+}
+// Message « hors ligne » dans la langue choisie.
+function offlineMessage() { return L('offline.check'); }
 
 // ---------------- input handling ----------------
 const onlyDigits = (el, max) => {
@@ -205,10 +223,10 @@ async function startCheck() {
   // ou avec 00 devant, on retire l'indicatif en double pour éviter un faux « non enregistré ».
   if (rest.startsWith('00' + cc) && rest.length - cc.length - 2 >= 6) rest = rest.slice(2 + cc.length);
   else if (rest.startsWith(cc) && rest.length - cc.length >= 6) rest = rest.slice(cc.length);
-  if (!cc || cc.length > 4) return toast('Indicatif invalide');
-  if (rest.length < 6) return toast('Numéro invalide');
+  if (!cc || cc.length > 4) return toast(L('chk.badCc'));
+  if (rest.length < 6) return toast(L('chk.badNum'));
   const full = cc + rest;
-  if (full.length > 15) return toast('Numéro trop long');
+  if (full.length > 15) return toast(L('chk.tooLong'));
 
   const info = splitCountry(full).info;
   const shown = prettyNumber(cc, rest);
@@ -219,15 +237,11 @@ async function startCheck() {
   barFill.style.width = '0%';
   scanEl.hidden = false;
 
-  const lines = [
-    ['init  socket ........................... ok', ''],
-    ['cible   +' + full + ' (' + cc + ')', 'ok'],
-    ['resolve whatsapp registry ............ ok', ''],
-    ['handshake ........................... ok', ''],
-    ['check number ....................... ok', ''],
-    ['analyse reponse .................... ok', ''],
-    ['done', 'ok'],
-  ];
+  const logSrc = L('chk.log');
+  const lines = (Array.isArray(logSrc) ? logSrc : []).map((txt, i) => [
+    String(txt).replace('{full}', full).replace('{cc}', cc),
+    (i === 1 || i === logSrc.length - 1) ? 'ok' : '',
+  ]);
   for (let i = 0; i < lines.length; i++) {
     const d = document.createElement('div');
     d.className = lines[i][1];
@@ -245,7 +259,7 @@ async function startCheck() {
     outcome = {
       state: 'unknown',
       live: false,
-      note: 'Service de vérification injoignable pour le moment. Détail : ' + e.message,
+      note: L('res.noteFail') + ' ' + e.message,
     };
   }
 
@@ -255,25 +269,22 @@ async function startCheck() {
 
 function showResult({ full, cc, rest, info, shown, outcome }) {
   const badge = $('resBadge');
-  badge.textContent = outcome.live ? 'EN DIRECT' : 'ÉCHEC';
+  badge.textContent = outcome.live ? L('res.live') : L('res.fail');
   badge.classList.toggle('live', outcome.live);
 
   $('resNumber').textContent = shown;
-  $('resCountry').textContent = info ? `${flagEmoji(info[0])} ${info[1]} (+${cc})` : `Indicatif +${cc}`;
+  $('resCountry').textContent = info ? `${flagEmoji(info[0])} ${countryName(info[0], info[1])} (+${cc})` : L('res.countryCode', { cc });
 
   const st = $('resStatus');
   const txt = $('resStatusText');
   st.classList.remove('banned', 'active', 'unknown');
   st.classList.add(outcome.state);
   txt.textContent =
-    outcome.state === 'active' ? 'ACTIF SUR WHATSAPP 🟢' :
-    outcome.state === 'banned' ? 'BANNI / NON ENREGISTRÉ 🔴' :
-    '⚠️ VÉRIFICATION IMPOSSIBLE';
+    outcome.state === 'active' ? L('res.active') :
+    outcome.state === 'banned' ? L('res.banned') :
+    L('res.unknown');
 
-  const LIVE_NOTE = {
-    active: 'Ce numéro est enregistré sur WhatsApp : le compte existe et est actif (source : page officielle wa.me, lecture en direct).',
-    banned: 'Ce numéro n\'est pas enregistré sur WhatsApp : il est banni, ou n\'a jamais été inscrit. WhatsApp ne permet pas de distinguer ces deux cas.',
-  };
+  const LIVE_NOTE = { active: L('res.noteActive'), banned: L('res.noteBanned') };
   $('resNote').textContent = outcome.note || LIVE_NOTE[outcome.state] || '';
 
   // Conseil de déban uniquement quand le numéro est banni / non enregistré
@@ -284,9 +295,9 @@ function showResult({ full, cc, rest, info, shown, outcome }) {
   $('copyBtn').onclick = async () => {
     try {
       await navigator.clipboard.writeText('+' + full);
-      toast('Numéro copié');
+      toast(L('res.copied'));
     } catch {
-      toast('Copie impossible');
+      toast(L('res.copyFail'));
     }
   };
 
@@ -323,9 +334,7 @@ document.addEventListener('click', (e) => {
 });
 $('aboutBtn').onclick = () => {
   menu.hidden = true;
-  $('aboutMode').innerHTML = 'Mode : <b>vérification en direct</b> — notre service lit la page officielle <b>wa.me</b> de WhatsApp'
-    + (CHECK_API ? ' (API dédiée <b>CHECK_API</b> prioritaire).' : '.')
-    + '<br>Un numéro enregistré ressort <b>ACTIF SUR WHATSAPP 🟢</b> ; un numéro non enregistré (inexistant ou banni) ressort <b>BANNI / NON ENREGISTRÉ 🔴</b>. WhatsApp ne publie pas d\'API officielle donnant l\'état « banni » séparément.';
+  $('aboutMode').innerHTML = L('about2.mode');
   $('about').hidden = false;
 };
 $('aboutClose').onclick = () => { $('about').hidden = true; };
@@ -345,7 +354,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 window.addEventListener('appinstalled', () => {
   window.__installPrompt = null;
-  toast('Application installée ✓');
+  toast(L('toast.installed'));
 });
 
 // Mise à jour automatique : dès qu'une nouvelle version est en ligne, l'app se recharge
@@ -386,13 +395,17 @@ if ('serviceWorker' in navigator) {
     } catch (e) {}
   };
 
+  // Textes de l'intro dans la langue choisie (repli français si la traduction manque).
+  const introTxt = L('intro.steps');
+  const introAt = (k) => (Array.isArray(introTxt) && introTxt[k]) || ['', ''];
   const steps = [
-    { line: 'WELCOME...',            cls: '',     sub: 'initialisation du système',        bar: 12,  wait: 900,  buzz: 20 },
-    { line: "TU N'AURAIS PAS DÛ OUVRIR ÇA", cls: 'red', sub: 'accès non autorisé détecté', bar: 34, wait: 1000, buzz: [30, 40, 60] },
-    { line: 'DENTSU_CEK TE VOIT',  cls: 'blue', sub: 'signature détectée : cible verrouillée', bar: 58, wait: 950,  buzz: [40, 30, 80] },
-    { line: 'ANALYSE DU SYSTÈME...', cls: '',     sub: 'ne bouge pas',                     bar: 82, wait: 800,  buzz: 30 },
-    { line: 'ENTRE TON NUMÉRO',      cls: 'red',  sub: 'à tes risques et périls',          bar: 100, wait: 750, buzz: [60, 40, 120] },
+    { line: introAt(0)[0], cls: '',     sub: introAt(0)[1], bar: 12,  wait: 900,  buzz: 20 },
+    { line: introAt(1)[0], cls: 'red',  sub: introAt(1)[1], bar: 34,  wait: 1000, buzz: [30, 40, 60] },
+    { line: introAt(2)[0], cls: 'blue', sub: introAt(2)[1], bar: 58,  wait: 950,  buzz: [40, 30, 80] },
+    { line: introAt(3)[0], cls: '',     sub: introAt(3)[1], bar: 82,  wait: 800,  buzz: 30 },
+    { line: introAt(4)[0], cls: 'red',  sub: introAt(4)[1], bar: 100, wait: 750,  buzz: [60, 40, 120] },
   ];
+  if (hintEl) hintEl.textContent = L('intro.hint');
 
   let i = 0;
   let finished = false;
@@ -435,7 +448,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.3.0';
+const APP_VERSION = 'V20.4.0';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.
@@ -480,7 +493,7 @@ async function checkOnlineUpdate() {
   const rest = Math.max(0, 650 - (Date.now() - started));
   setTimeout(() => {
     btn.classList.remove('busy');
-    if (err || !online) { toast('Vérification en ligne impossible'); return; }
+    if (err || !online) { toast(L('upd.fail')); return; }
     if (online !== APP_VERSION) {
       updateFound = true;
       btn.classList.add('is-new');
@@ -490,7 +503,7 @@ async function checkOnlineUpdate() {
     } else {
       btn.classList.remove('is-new');
       updateFound = false;
-      toast('À jour · ' + APP_VERSION);
+      toast(L('upd.upToDate', { v: APP_VERSION }));
     }
   }, rest);
 }
@@ -498,7 +511,7 @@ async function checkOnlineUpdate() {
 async function applyUpdate() {
   const go = $('updGo');
   go.disabled = true;
-  go.textContent = 'Mise à jour…';
+  go.textContent = L('upd.doing');
   try {
     if ('serviceWorker' in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
@@ -537,12 +550,12 @@ $('updLater').onclick = () => { $('update').hidden = true; };
         prompt.prompt();                                   // fenêtre système : Installer / Annuler
         const choice = await prompt.userChoice;
         window.__installPrompt = null;
-        toast(choice && choice.outcome === 'accepted' ? 'Installation lancée ✓' : 'Installation annulée');
-      } catch (e) { toast('Installation indisponible, réessaie'); }
+        toast(choice && choice.outcome === 'accepted' ? L('toast.installing') : L('toast.installCancel'));
+      } catch (e) { toast(L('toast.installUnavailable')); }
       return;
     }
-    if (isStandalone()) return toast('Application déjà installée ✓');
-    toast('Installation pas encore prête : réessaie dans quelques secondes');
+    if (isStandalone()) return toast(L('toast.installAlready'));
+    toast(L('toast.installNotReady'));
   }
 
   $('downloadBtn').onclick = downloadApp;
