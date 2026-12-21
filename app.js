@@ -1,4 +1,4 @@
-/* Abou Al-Meta — WhatsApp number checker (PWA)
+/* dentsu_cek — WhatsApp number checker (PWA)
  *
  * Vérification en direct (aucune clé requise) :
  *   L'app appelle son propre service /api/check?number=<chiffres> (src/worker.js) qui lit
@@ -375,7 +375,7 @@ if ('serviceWorker' in navigator) {
   const steps = [
     { line: 'WELCOME...',            cls: '',     sub: 'initialisation du système',        bar: 12,  wait: 900,  buzz: 20 },
     { line: "TU N'AURAIS PAS DÛ OUVRIR ÇA", cls: 'red', sub: 'accès non autorisé détecté', bar: 34, wait: 1000, buzz: [30, 40, 60] },
-    { line: 'ABOU AL-META TE VOIT',  cls: 'blue', sub: 'signature détectée : cible verrouillée', bar: 58, wait: 950,  buzz: [40, 30, 80] },
+    { line: 'DENTSU_CEK TE VOIT',  cls: 'blue', sub: 'signature détectée : cible verrouillée', bar: 58, wait: 950,  buzz: [40, 30, 80] },
     { line: 'ANALYSE DU SYSTÈME...', cls: '',     sub: 'ne bouge pas',                     bar: 82, wait: 800,  buzz: 30 },
     { line: 'ENTRE TON NUMÉRO',      cls: 'red',  sub: 'à tes risques et périls',          bar: 100, wait: 750, buzz: [60, 40, 120] },
   ];
@@ -403,7 +403,8 @@ if ('serviceWorker' in navigator) {
     setTimeout(() => { intro.hidden = true; }, 520);
   }
 
-  function skip() { if (i > 0 || Date.now() - started > 450) finish(); }
+  // Un toucher, un clic ou une touche passe l'intro immédiatement (même au tout début).
+  function skip() { finish(); }
 
   const started = Date.now();
   show(0);
@@ -415,12 +416,12 @@ if ('serviceWorker' in navigator) {
 
   intro.addEventListener('click', skip);
   intro.addEventListener('touchend', skip, { passive: true });
-  window.addEventListener('keydown', skip, { once: true });
+  window.addEventListener('keydown', skip);
   if (hintEl) later(() => { hintEl.style.opacity = '.75'; }, 700);
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V19.0.9986';
+const APP_VERSION = 'V20.0.0';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 $('devSupportBtn').onclick = () => {
@@ -432,7 +433,7 @@ async function fetchOnlineVersion() {
   const res = await fetchWithTimeout('sw.js?t=' + Date.now() + Math.random(), 12000);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const txt = await res.text();
-  const m = txt.match(/CACHE\s*=\s*['"]abu-meta-([^'"]+)['"]/);
+  const m = txt.match(/CACHE\s*=\s*['"]dentsu-cek-([^'"]+)['"]/);
   if (!m) throw new Error('version illisible');
   return m[1].trim();
 }
@@ -484,40 +485,6 @@ async function applyUpdate() {
 $('updateBtn').onclick = checkOnlineUpdate;
 $('updGo').onclick = applyUpdate;
 $('updLater').onclick = () => { $('update').hidden = true; };
-
-// BAN WHATSAPP 🩸 → animation Premium, message affiché 2 s puis disparaît
-(function premiumSequence() {
-  const prem = $('prem');
-  const msg = $('premMsg');
-  if (!prem || !msg) return;
-  let timers = [];
-  const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-
-  function close() {
-    clearAll();
-    prem.classList.add('gone');
-    timers.push(setTimeout(() => { prem.hidden = true; prem.classList.remove('gone'); }, 340));
-  }
-
-  $('banWaBtn').onclick = () => {
-    clearAll();
-    prem.hidden = false;
-    prem.classList.remove('gone');
-    msg.classList.remove('show', 'hide');
-    void msg.offsetWidth; // relance les transitions
-    later(() => msg.classList.add('show'), 450);                                     // apparaît
-    later(() => { msg.classList.remove('show'); msg.classList.add('hide'); }, 2500); // reste 2 s puis disparaît
-    later(() => prem.classList.add('gone'), 2600);                                   // fondu de sortie
-    later(() => {
-      prem.hidden = true;
-      prem.classList.remove('gone');
-      msg.classList.remove('show', 'hide');
-      timers = [];
-    }, 2980);
-  };
-  prem.addEventListener('click', close);
-})();
 
 // ---------------- Download app : invite d'installation native de Chrome ----------------
 (function downloadAppFlow() {

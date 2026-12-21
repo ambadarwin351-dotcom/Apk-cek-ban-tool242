@@ -1,9 +1,11 @@
-const CACHE = 'abu-meta-V19.0.9986';
+const CACHE = 'dentsu-cek-V20.0.0';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
+  './ui-i18n.js',
+  './ui.js',
   './manifest.webmanifest',
   './img/hero.jpg',
   './icons/icon-192-v19.png',

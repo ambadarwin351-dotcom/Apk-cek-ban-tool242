@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-  <meta name="theme-color" content="#0d1240">
+  <meta name="theme-color" content="#0b0c0f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Abou Al-Meta — Cek Ban WhatsApp</title>
+  <title>dentsu_cek — Cek Ban WhatsApp</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192-v19.png">
   <link rel="apple-touch-icon" href="icons/icon-192-v19.png">
@@ -42,9 +42,13 @@
 
   <div class="app" id="app">
     <header class="topbar">
-      <h1 class="brand">Abou Al-Meta</h1>
       <button class="dots" id="menuBtn" aria-label="menu">
         <span></span><span></span><span></span>
+      </button>
+      <h1 class="brand" id="brand">dentsu_cek</h1>
+      <button class="login-btn" id="loginBtn" type="button" aria-label="Login">
+        <span class="login-ico" data-icon="user" aria-hidden="true"></span>
+        <span id="loginLabel">Login</span>
       </button>
     </header>
 
@@ -59,62 +63,290 @@
       <button id="aboutBtn">À propos</button>
     </div>
 
-    <!-- Barre rapide : 3 boutons en haut -->
-    <nav class="quickbar" aria-label="Actions rapides">
-      <button class="qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour">
-        <span class="q-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>
-          </svg>
-        </span>
-        <span class="q-txt">MISE À JOUR</span>
-        <i class="q-spin" aria-hidden="true"></i>
-      </button>
-      <button class="qbtn q-support" id="devSupportBtn" type="button" aria-label="Support développeur">
-        <span class="q-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.6"/><rect x="17.5" y="13" width="4" height="6" rx="1.6"/><path d="M20 19a3 3 0 0 1-3 3h-3"/>
-          </svg>
-        </span>
-        <span class="q-txt">DEV SUPPORT</span>
-      </button>
-      <button class="qbtn q-ban" id="banWaBtn" type="button" aria-label="BAN WhatsApp Premium">
-        <span class="q-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-            <path d="M3 18h18l-1.6-9-4.4 4-3-6-3 6-4.4-4L3 18zm0 2h18v1.6H3z"/>
-          </svg>
-        </span>
-        <span class="q-txt">BAN WHATSAPP 🩸</span>
-      </button>
-    </nav>
+    <main class="pages">
+      <!-- ======================= HOME ======================= -->
+      <section class="page" id="page-home">
+        <div class="content">
+          <div class="select-wrap">
+            <select id="tool" aria-label="tool">
+              <option value="meta" selected>dentsu_cek</option>
+            </select>
+            <span class="caret"></span>
+          </div>
 
-    <main class="content">
-      <div class="select-wrap">
-        <select id="tool" aria-label="tool">
-          <option value="meta" selected>Abou Al-Meta</option>
-        </select>
-        <span class="caret"></span>
-      </div>
+          <div class="phone-row">
+            <div class="cc" id="ccBox">
+              <span class="plus">+</span>
+              <input id="cc" inputmode="numeric" maxlength="4" value="242" aria-label="country code">
+            </div>
+            <input id="num" class="number" type="tel" inputmode="numeric" autocomplete="off"
+                   placeholder="" aria-label="WhatsApp number">
+          </div>
 
-      <div class="phone-row">
-        <div class="cc" id="ccBox">
-          <span class="plus">+</span>
-          <input id="cc" inputmode="numeric" maxlength="4" value="242" aria-label="country code">
+          <figure class="hero">
+            <img src="img/hero.jpg" alt="" draggable="false">
+          </figure>
+
+          <button class="name-btn" id="checkBtn" type="button">CHECK</button>
+
+          <p class="home-tip" id="homeTip">🪙 Gagne des pièces dans Rewards et débloque BAN WHATSAPP 🩸 dans Setting.</p>
         </div>
-        <input id="num" class="number" type="tel" inputmode="numeric" autocomplete="off"
-               placeholder="" aria-label="WhatsApp number">
-      </div>
 
-      <figure class="hero">
-        <img src="img/hero.jpg" alt="" draggable="false">
-      </figure>
+        <footer class="bottom">
+          <div class="signature" id="signature">V20.0.0 · Dev : NatsuTech's / Alva'sDev 🇨🇬</div>
+        </footer>
+      </section>
 
-      <button class="name-btn" id="checkBtn" type="button">CHECK</button>
+      <!-- ======================= REWARDS ======================= -->
+      <section class="page" id="page-rewards" hidden>
+        <div class="pg-head">
+          <h2 class="pg-title">Rewards</h2>
+          <p class="pg-sub" data-i18n="rewards.sub">Regarde, fais ton check-in et gagne des pièces.</p>
+        </div>
+
+        <div class="bal-card">
+          <span class="coin-ico" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="46" height="46" fill="none">
+              <circle cx="24" cy="24" r="21" fill="url(#coinG)"/>
+              <circle cx="24" cy="24" r="16.5" stroke="rgba(92,60,8,.55)" stroke-width="2"/>
+              <path d="M24 14.5v19M19 19.5c1.4-1.6 3.1-2.3 5-2.3 2.7 0 4.7 1.3 4.7 3.4 0 2.2-1.8 3.1-4.7 3.5-2.9.4-4.7 1.3-4.7 3.5 0 2.1 2 3.4 4.7 3.4 1.9 0 3.6-.7 5-2.3" stroke="#8a5a08" stroke-width="2.6" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="coinG" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#f5b81f"/><stop offset="1" stop-color="#b8780c"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <div class="bal-txt">
+            <div class="bal-lbl" data-i18n="rewards.balance">Ton solde</div>
+            <div class="bal-val" id="coinBal">0</div>
+          </div>
+          <button class="bal-earn" id="balEarnBtn" type="button" aria-label="Gagner des pièces">
+            <span data-icon="plus" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <h3 class="sec-title" data-i18n="rewards.checkin">Check-in quotidien</h3>
+        <div class="card ci-card">
+          <div class="ci-head">
+            <span class="ci-rank" id="ciRank">Bronze · Day 1 of 7</span>
+            <span class="ci-streak" id="ciStreak">0-day streak</span>
+          </div>
+          <div class="ci-days" id="ciDays"></div>
+          <button class="ci-claim" id="claimBtn" type="button">Claim +20</button>
+          <button class="ci-video" id="videoDoubleBtn" type="button">Watch a video to double (+30)</button>
+        </div>
+
+        <h3 class="sec-title" data-i18n="rewards.earn">Gagne plus de pièces</h3>
+        <button class="earn-row" id="sponsorBtn" type="button">
+          <span class="earn-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="#35d07f" stroke-width="1.8"/>
+              <path d="M10 8.2v7.6l6.2-3.8z" fill="#35d07f"/>
+            </svg>
+          </span>
+          <span class="earn-txt">
+            <span class="earn-title" data-i18n="rewards.sponsor">Regarde une vidéo sponsorisée</span>
+            <span class="earn-sub" data-i18n="rewards.sponsorSub">Regarde toute la vidéo pour gagner les pièces</span>
+          </span>
+          <span class="earn-plus">+250</span>
+        </button>
+        <p class="earn-count" id="sponsorCount"></p>
+        <p class="earn-foot" id="earnFoot">BAN WHATSAPP 🩸 coûte 500 pièces · à débloquer dans Setting.</p>
+
+        <h3 class="sec-title" data-i18n="rewards.how">Comment regarder les pubs</h3>
+        <p class="pg-sub how-sub" data-i18n="rewards.howSub">Suis ces 3 étapes pour gagner 250 pièces. Touche une image pour zoomer.</p>
+        <div class="ad-steps">
+          <button class="ad-step" type="button" data-step="1">
+            <span class="ad-art art-1" aria-hidden="true"><span class="ad-art-skip">Skip ›</span></span>
+            <span class="ad-txt">
+              <span class="step-pill">Step 1</span>
+              <span class="step-title" data-i18n="rewards.step1">Attends l'icône pour passer</span>
+              <span class="step-desc" data-i18n="rewards.step1d">La pub démarre : laisse-la tourner jusqu'à l'icône « Skip ».</span>
+            </span>
+          </button>
+          <button class="ad-step" type="button" data-step="2">
+            <span class="ad-art art-2" aria-hidden="true"><span class="ad-art-play">▶</span></span>
+            <span class="ad-txt">
+              <span class="step-pill">Step 2</span>
+              <span class="step-title" data-i18n="rewards.step2">Regarde toute la vidéo</span>
+              <span class="step-desc" data-i18n="rewards.step2d">Ne ferme pas la fenêtre avant la fin du compte à rebours.</span>
+            </span>
+          </button>
+          <button class="ad-step" type="button" data-step="3">
+            <span class="ad-art art-3" aria-hidden="true"><span class="ad-art-coin">🪙</span></span>
+            <span class="ad-txt">
+              <span class="step-pill">Step 3</span>
+              <span class="step-title" data-i18n="rewards.step3">Reviens réclamer tes pièces</span>
+              <span class="step-desc" data-i18n="rewards.step3d">De retour dans l'app, les +250 pièces sont ajoutées à ton solde.</span>
+            </span>
+          </button>
+        </div>
+        <div class="spacer"></div>
+      </section>
+
+      <!-- ======================= SETTING ======================= -->
+      <section class="page" id="page-settings" hidden>
+        <div class="pg-head">
+          <h2 class="pg-title center">Setting</h2>
+        </div>
+
+        <p class="set-sec" data-i18n="set.secActions">Actions rapides</p>
+        <!-- Les 3 boutons du haut, listés verticalement (même style que sur l'accueil) -->
+        <nav class="quickbar quickbar-list" aria-label="Actions rapides">
+          <button class="qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour">
+            <span class="q-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>
+              </svg>
+            </span>
+            <span class="q-txt">MISE À JOUR</span>
+            <span class="q-badge" id="updateBadge">V20.0.0</span>
+            <i class="q-spin" aria-hidden="true"></i>
+          </button>
+          <button class="qbtn q-support" id="devSupportBtn" type="button" aria-label="Support développeur">
+            <span class="q-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.6"/><rect x="17.5" y="13" width="4" height="6" rx="1.6"/><path d="M20 19a3 3 0 0 1-3 3h-3"/>
+              </svg>
+            </span>
+            <span class="q-txt">DEV SUPPORT</span>
+            <span class="q-badge" data-i18n="set.open">Ouvrir</span>
+          </button>
+          <button class="qbtn q-ban" id="banWaBtn" type="button" aria-label="BAN WhatsApp Premium">
+            <span class="q-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <path d="M3 18h18l-1.6-9-4.4 4-3-6-3 6-4.4-4L3 18zm0 2h18v1.6H3z"/>
+              </svg>
+            </span>
+            <span class="q-txt">BAN WHATSAPP 🩸</span>
+            <span class="q-badge" id="banWaBadge">500 🪙</span>
+          </button>
+        </nav>
+
+        <p class="set-sec" data-i18n="set.secGeneral">Général</p>
+        <div class="set-group">
+          <button class="set-row" type="button" data-sub="lang">
+            <span class="row-ico" data-icon="globe"></span>
+            <span class="row-lbl" data-i18n="set.lang">Langue</span>
+            <span class="row-val" id="langVal">Français</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <div class="set-row static">
+            <span class="row-ico" data-icon="sun"></span>
+            <span class="row-lbl" data-i18n="set.theme">Mode clair</span>
+            <button class="switch" id="themeSwitch" type="button" role="switch" aria-checked="false" aria-label="Mode clair"><i></i></button>
+          </div>
+        </div>
+
+        <p class="set-sec" data-i18n="set.secApp">Application</p>
+        <div class="set-group">
+          <div class="set-row static">
+            <span class="row-ico" data-icon="bell"></span>
+            <span class="row-lbl" data-i18n="set.notif">Notifications</span>
+            <button class="switch" id="notifSwitch" type="button" role="switch" aria-checked="false" aria-label="Notifications"><i></i></button>
+          </div>
+          <button class="set-row" type="button" data-action="share">
+            <span class="row-ico" data-icon="share"></span>
+            <span class="row-lbl" data-i18n="set.share">Partager l'application</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <button class="set-row" type="button" data-sub="contributors">
+            <span class="row-ico" data-icon="users"></span>
+            <span class="row-lbl" data-i18n="set.contrib">Contributeurs</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <button class="set-row" type="button" data-action="dev">
+            <span class="row-ico" data-icon="headset"></span>
+            <span class="row-lbl" data-i18n="set.joinDev">Rejoindre le Dev</span>
+            <span class="row-val">WhatsApp</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <button class="set-row" type="button" data-sub="help">
+            <span class="row-ico" data-icon="help"></span>
+            <span class="row-lbl" data-i18n="set.help">Aide et commentaires</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+        </div>
+
+        <p class="set-sec" data-i18n="set.secPrivacy">Confidentialité</p>
+        <div class="set-group">
+          <button class="set-row" type="button" data-sub="privacy">
+            <span class="row-ico" data-icon="lock"></span>
+            <span class="row-lbl" data-i18n="set.privacy">Confidentialité</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <button class="set-row" type="button" data-sub="policy">
+            <span class="row-ico" data-icon="shield"></span>
+            <span class="row-lbl" data-i18n="set.policy">🔏 Politique de confidentialité</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+        </div>
+
+        <p class="set-sec" data-i18n="set.secAbout">À propos</p>
+        <div class="set-group">
+          <button class="set-row" type="button" data-action="update">
+            <span class="row-ico" data-icon="refresh"></span>
+            <span class="row-lbl" data-i18n="set.checkUpdate">Vérifier les mises à jour</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <div class="set-row static">
+            <span class="row-ico" data-icon="tag"></span>
+            <span class="row-lbl" data-i18n="set.version">Version</span>
+            <span class="row-val" id="verVal">V20.0.0</span>
+          </div>
+          <button class="set-row" type="button" data-sub="appinfo">
+            <span class="row-ico" data-icon="info"></span>
+            <span class="row-lbl" data-i18n="set.appinfo">Informations sur l'application</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <button class="set-row" type="button" data-sub="about">
+            <span class="row-ico" data-icon="message"></span>
+            <span class="row-lbl" data-i18n="set.aboutUs">À propos de nous</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+          <button class="set-row" type="button" data-action="support">
+            <span class="row-ico" data-icon="headset"></span>
+            <span class="row-lbl" data-i18n="set.support">Support</span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+        </div>
+
+        <p class="set-foot" id="setFoot">dentsu_cek · V20.0.0<br>Dev : NatsuTech's / Alva'sDev 🇨🇬</p>
+        <div class="spacer"></div>
+      </section>
     </main>
 
-    <footer class="bottom">
-      <div class="signature">V19.0.9986 · Dev : Natsu Tech</div>
-    </footer>
+    <!-- ======================= BARRE DU BAS (3 boutons) ======================= -->
+    <nav class="tabbar" id="tabbar" aria-label="Navigation">
+      <div class="tabbar-in">
+        <button class="tab is-active" type="button" data-tab="home" aria-label="Home">
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 10.6 12 3.5l8.5 7.1"/><path d="M5.6 9.4V20.5h12.8V9.4"/><path d="M10 20.5v-5.6h4v5.6"/>
+            </svg>
+          </span>
+          <span class="tab-lbl">Home</span>
+        </button>
+        <button class="tab" type="button" data-tab="rewards" aria-label="Rewards">
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/><path d="m12 7.2 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z"/>
+            </svg>
+          </span>
+          <span class="tab-lbl">Rewards</span>
+        </button>
+        <button class="tab" type="button" data-tab="settings" aria-label="Setting">
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3.1"/>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/>
+            </svg>
+          </span>
+          <span class="tab-lbl">Setting</span>
+        </button>
+      </div>
+    </nav>
   </div>
 
   <!-- Scanning overlay -->
@@ -185,13 +417,16 @@
         <h3>Numéro banni : que faire ?</h3>
         <p>Dans WhatsApp : <b>⋮ → Aide → Nous contacter → « Compte banni »</b>, ou par e-mail à <b>support@support.whatsapp.com</b>. Retire tout WhatsApp modifié (GB WhatsApp, etc.) : c'est la cause la plus fréquente de bannissement. La demande de réexamen est gratuite.</p>
 
+        <h3>Pièces &amp; BAN WHATSAPP 🩸</h3>
+        <p>Les pièces se gagnent dans <b>Rewards</b> (check-in quotidien, vidéo, vidéo sponsorisée). Elles servent à débloquer <b>BAN WHATSAPP 🩸</b> depuis <b>Setting</b>.</p>
+
         <h3>Mise à jour de l'application</h3>
         <p>L'app installée se met à jour toute seule : à chaque lancement elle vérifie si une nouvelle version est en ligne et se recharge. Rien à faire.</p>
 
         <h3>Confidentialité</h3>
         <p>Seul le numéro saisi est envoyé au service de vérification. Aucun résultat n'est enregistré, aucune donnée personnelle n'est demandée.</p>
       </div>
-      <p class="support-foot">Abou Al-Meta · V19.0.9986 · Dev : Natsu Tech</p>
+      <p class="support-foot">dentsu_cek · V20.0.0 · Dev : NatsuTech's / Alva'sDev 🇨🇬</p>
       <button class="primary" id="supportClose" type="button">OK</button>
     </div>
   </section>
@@ -199,7 +434,7 @@
   <!-- About sheet -->
   <section class="overlay" id="about" hidden>
     <div class="about-box">
-      <h2>Abou Al-Meta</h2>
+      <h2>dentsu_cek</h2>
       <p>Outil de vérification de numéro WhatsApp.<br>Entre un numéro puis appuie sur <b>CHECK</b>.</p>
       <p id="aboutMode"></p>
       <button class="primary" id="aboutClose" type="button">OK</button>
@@ -249,17 +484,43 @@
     </div>
   </section>
 
-  <!-- Bouton flottant : chaîne WhatsApp -->
-  <a class="wa-fab" id="waFab" href="https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g"
-     target="_blank" rel="noopener" aria-label="Suivre la chaîne WhatsApp">
-    <svg viewBox="0 0 24 24" width="30" height="30" fill="#fff" aria-hidden="true">
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
-    </svg>
-    <span class="wa-ping" aria-hidden="true"></span>
-  </a>
+  <!-- ======================= Feuille générique (Login, BAN, pub, sous-pages) ======================= -->
+  <section class="sheet-wrap" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <button class="sheet-back" id="sheetBack" type="button" aria-label="Retour">
+          <span data-icon="back"></span>
+        </button>
+        <h2 class="sheet-title" id="sheetTitle">—</h2>
+        <button class="sheet-close" id="sheetClose" type="button" aria-label="Fermer">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </section>
+
+  <!-- Visionneuse d'image (zoom des étapes pub) -->
+  <section class="zoom-wrap" id="zoom" hidden>
+    <div class="zoom-box" id="zoomBox"></div>
+  </section>
+
+  <!-- Lecteur vidéo (bonus +30) -->
+  <section class="sheet-wrap" id="videoWrap" hidden>
+    <div class="sheet video-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <span class="sheet-back ghost"></span>
+        <h2 class="sheet-title" data-i18n="video.title">Vidéo bonus</h2>
+        <button class="sheet-close" id="videoClose" type="button" aria-label="Fermer"><span data-icon="close"></span></button>
+      </div>
+      <div class="sheet-body" id="videoBody"></div>
+    </div>
+  </section>
 
   <div class="toast" id="toast" hidden></div>
 
   <script src="app.js"></script>
+  <script src="ui-i18n.js"></script>
+  <script src="ui.js"></script>
 </body>
 </html>

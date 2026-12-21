@@ -1,0 +1,1051 @@
+/* dentsu_cek V20 — interface applicative (chargée après app.js)
+ *
+ *  - barre du bas HOME / REWARDS / SETTING
+ *  - Rewards : solde de pièces, check-in quotidien 7 jours, vidéo bonus (+30 / jour),
+ *              vidéo sponsorisée (+250, 10 / jour)
+ *  - Setting : actions rapides (Mise à jour, Dev support, BAN WHATSAPP), sous-pages
+ *  - Login local, thème clair/sombre, notifications, 4 langues (fr, en, ar RTL, es)
+ *  - BAN WHATSAPP 🩸 débloqué avec 500 pièces
+ */
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const APP_VERSION = 'V20.0.0';
+
+  /* ===================== Configuration ===================== */
+  // « Watch a video to double (+30) » : lien de la vidéo bonus.
+  const REWARD_VIDEO_URL = 'https://files.catbox.moe/nr9siz.mp4';
+  const VIDEO_REWARD = 30;             // pièces (1 fois par jour)
+
+  // « Watch a sponsor video » : URL de la page de pub, ou code <iframe …></iframe>.
+  // Vide ('') = publicité de démonstration intégrée (aucune régie branchée pour l'instant).
+  const SPONSOR_AD_URL = '';
+  const SPONSOR_VIEW_SECONDS = 8;      // compte à rebours avant de pouvoir réclamer
+  const SPONSOR_REWARD = 250;
+  const SPONSOR_DAILY_MAX = 10;
+
+  const CHECKIN_REWARDS = [20, 25, 30, 35, 45, 60, 100];
+  const BAN_PRICE = 500;
+  const DEV_WHATSAPP = 'https://wa.me/242053323191';
+  const DEV_CHANNEL = 'https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g';
+  const SHARE_URL = 'https://apk-cek-ban.vercel.app/';
+
+  const LANG_NAMES = {
+    fr: { flag: '🇫🇷', label: 'Français' },
+    en: { flag: '🇬🇧', label: 'English' },
+    ar: { flag: '🇸🇦', label: 'العربية' },
+    es: { flag: '🇪🇸', label: 'Español' },
+  };
+
+  /* ===================== État local ===================== */
+  const STORE_KEY = 'dentsu_cek_v20';
+  const DEFAULTS = {
+    coins: 0, streak: 0, lastCheckin: '', lastVideo: '',
+    sponsorDate: '', sponsorCount: 0,
+    lang: 'fr', theme: 'dark', notif: false, user: null, banUnlocked: false,
+  };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  function loadState() {
+    let saved = {};
+    try { saved = JSON.parse(store.get(STORE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+    return Object.assign({}, DEFAULTS, saved);
+  }
+  let S = loadState();
+  function save() { store.set(STORE_KEY, JSON.stringify(S)); }
+
+  /* ===================== Dates ===================== */
+  const pad2 = (n) => (n < 10 ? '0' : '') + n;
+  const dstr = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  const today = () => dstr(new Date());
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dstr(d); };
+
+  /* ===================== i18n ===================== */
+  const I18N = window.DENTSU_I18N || { fr: {} };
+  let LANG = I18N[S.lang] ? S.lang : 'fr';
+
+  function t(key, vars) {
+    const dict = I18N[LANG] || I18N.fr || {};
+    let s = dict[key];
+    if (s == null) s = (I18N.fr || {})[key];
+    if (s == null) return key;
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
+    return s;
+  }
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ===================== Icônes (SVG monochromes) ===================== */
+  const svg = (inner, fill) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="' + (fill ? 'currentColor' : 'none') +
+    '" stroke="' + (fill ? 'none' : 'currentColor') + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + inner + '</svg>';
+  const IC = {
+    user: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.6 20c.8-3.6 3.6-5.6 7.4-5.6s6.6 2 7.4 5.6"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    chev: svg('<path d="m9 5 7 7-7 7"/>'),
+    back: svg('<path d="m15 5-7 7 7 7"/>'),
+    close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+    globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/>'),
+    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>'),
+    bell: svg('<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.6 2H4.4l1.6-2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>'),
+    share: svg('<circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="m8.3 10.7 7.4-3.9M8.3 13.3l7.4 3.9"/>'),
+    users: svg('<circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.6-3.2 3-5 6.2-5s5.6 1.8 6.2 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.6 14.6c2.4.2 4 1.7 4.6 4.4"/>'),
+    headset: svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.8" y="13" width="4" height="6.2" rx="1.8"/><rect x="17.2" y="13" width="4" height="6.2" rx="1.8"/><path d="M19.5 19.2a3 3 0 0 1-3 2.6H13"/>'),
+    help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.6 2.6 0 1 1 3.9 2.3c-.9.5-1.5 1-1.5 2"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/>'),
+    lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.3"/>'),
+    shield: svg('<path d="M12 3 5 6v5.5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5V6l-7-3z"/><path d="m9 12 2.2 2.2L15.2 10"/>'),
+    refresh: svg('<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>'),
+    tag: svg('<path d="M11.5 3.5H20v8.5l-8.6 8.6a1.6 1.6 0 0 1-2.3 0L4.4 15.9a1.6 1.6 0 0 1 0-2.3l7.1-10.1z"/><circle cx="16" cy="8" r="1.4"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor" stroke="none"/>'),
+    message: svg('<path d="M4 5.5h16v11.2H9.6L5.4 20v-3.3H4z" transform="translate(0 .6)"/><path d="M8.2 9.6h7.6M8.2 12.6h5"/>'),
+    video: svg('<rect x="3" y="6" width="13" height="12" rx="2.4"/><path d="m16 10.4 5-2.8v8.8l-5-2.8z"/>'),
+    crown: svg('<path d="M3.5 18h17l-1.5-8.6-4.2 3.8L12 6.6l-2.8 6.6-4.2-3.8z"/><path d="M5 20.6h14"/>', true),
+    wa: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.8l5.2-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.1.8.8-3-.2-.3a8 8 0 1 1 7.1 3.9zm4.4-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.6-1.2.1-.2 0-.3 0-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.2.2-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.7 3.1.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.2-.2-.5-.3z"/></svg>',
+  };
+
+  function paintIcons(root) {
+    (root || document).querySelectorAll('[data-icon]').forEach((el) => {
+      const ico = IC[el.getAttribute('data-icon')];
+      if (ico) el.innerHTML = ico;
+    });
+  }
+
+  /* ===================== Toast ===================== */
+  let toastTimer = null;
+  function notify(msg) {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
+  }
+
+  /* ===================== Pièces / Rewards ===================== */
+  function bumpBalance() {
+    const el = $('coinBal');
+    if (!el) return;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+  function addCoins(n) {
+    S.coins = Math.max(0, Math.floor(S.coins + n));
+    save();
+    renderRewards();
+    bumpBalance();
+  }
+
+  // Série en cours : les jours consécutifs se suivent tant que le dernier check-in
+  // date d'aujourd'hui ou d'hier.
+  function effStreak() {
+    const lc = S.lastCheckin;
+    return (lc === today() || lc === yesterday()) ? Math.max(0, S.streak || 0) : 0;
+  }
+  function resetSponsorIfNewDay() {
+    const d = today();
+    if (S.sponsorDate !== d) { S.sponsorDate = d; S.sponsorCount = 0; save(); }
+  }
+  function sponsorLeft() {
+    resetSponsorIfNewDay();
+    return Math.max(0, SPONSOR_DAILY_MAX - (S.sponsorCount || 0));
+  }
+
+  function renderRewards() {
+    const claimed = S.lastCheckin === today();
+    const eff = effStreak();
+    const cur = claimed ? ((S.streak - 1) % 7) + 1 : (eff % 7) + 1;
+    const rankKey = eff >= 30 ? 'platinum' : eff >= 14 ? 'gold' : eff >= 7 ? 'silver' : 'bronze';
+
+    const bal = $('coinBal');
+    if (bal) bal.textContent = String(S.coins);
+
+    const rank = $('ciRank');
+    if (rank) rank.textContent = t('ci.rank', { rank: t('rank.' + rankKey), d: cur });
+    const streak = $('ciStreak');
+    if (streak) streak.textContent = t('ci.streak', { n: eff });
+
+    const days = $('ciDays');
+    if (days) {
+      let html = '';
+      for (let i = 1; i <= 7; i++) {
+        const done = claimed ? i <= cur : i < cur;
+        const isToday = i === cur;
+        const cls = isToday ? 'today' : done ? 'done' : (i > cur ? 'future' : '');
+        html += '<div class="ci-day ' + cls + '">' +
+          '<span>D' + i + '</span><b>+' + CHECKIN_REWARDS[i - 1] + '</b>' +
+          '<span class="ci-dot" aria-hidden="true"></span></div>';
+      }
+      days.innerHTML = html;
+    }
+
+    const btn = $('claimBtn');
+    if (btn) {
+      if (claimed) {
+        btn.disabled = true;
+        btn.classList.remove('ready');
+        btn.textContent = t('ci.comeBack');
+      } else {
+        btn.disabled = false;
+        btn.classList.add('ready');
+        btn.textContent = t('ci.claim', { n: CHECKIN_REWARDS[cur - 1] });
+      }
+    }
+
+    const vbtn = $('videoDoubleBtn');
+    if (vbtn) {
+      if (S.lastVideo === today()) {
+        vbtn.disabled = true;
+        vbtn.textContent = t('video.doneBtn');
+      } else {
+        vbtn.disabled = false;
+        vbtn.innerHTML = '<span class="vid-ico" aria-hidden="true">' + IC.video + '</span><span>' + esc(t('video.btn')) + '</span>';
+      }
+    }
+
+    const sc = $('sponsorCount');
+    if (sc) sc.textContent = t('sponsor.count', { n: sponsorLeft() === 0 ? SPONSOR_DAILY_MAX : (S.sponsorCount || 0) });
+    const foot = $('earnFoot');
+    if (foot) foot.textContent = t('rw.foot');
+
+    renderBanBadge();
+  }
+
+  function renderBanBadge() {
+    const b = $('banWaBadge');
+    if (!b) return;
+    b.textContent = S.banUnlocked ? t('ban.badgeDone') : (BAN_PRICE + ' 🪙');
+  }
+
+  function claimDaily() {
+    if (S.lastCheckin === today()) return;
+    const nStreak = effStreak() + 1;
+    const day = ((nStreak - 1) % 7) + 1;
+    const gain = CHECKIN_REWARDS[day - 1];
+    S.streak = nStreak;
+    S.lastCheckin = today();
+    S.coins += gain;
+    save();
+    renderRewards();
+    bumpBalance();
+    notify(t('coins.added', { n: gain }));
+  }
+
+  /* ===================== Barre du bas / pages ===================== */
+  const PAGES = { home: 'page-home', rewards: 'page-rewards', settings: 'page-settings' };
+  let currentTab = 'home';
+
+  function showTab(name, opts) {
+    if (!PAGES[name]) name = 'home';
+    currentTab = name;
+    Object.keys(PAGES).forEach((k) => {
+      const p = $(PAGES[k]);
+      if (p) p.hidden = k !== name;
+    });
+    document.querySelectorAll('#tabbar .tab').forEach((b) => {
+      const on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('is-active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    const m = $('menu');
+    if (m) m.hidden = true;
+    if (name === 'rewards') renderRewards();
+    if (name === 'settings') renderBanBadge();
+    if (!opts || !opts.keepScroll) {
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+  }
+
+  /* ===================== Feuille générique ===================== */
+  const SHEETS = {};
+  let currentSheet = null;
+  let sheetOpts = {};
+  let sheetCleanup = null;
+
+  function setSheetShell(title, opts) {
+    $('sheetTitle').textContent = title;
+    const back = $('sheetBack');
+    back.classList.toggle('ghost', !(opts && opts.back));
+    back.setAttribute('aria-label', 'Retour');
+    $('sheetBody').scrollTop = 0;
+  }
+
+  function renderSheet() {
+    if (!currentSheet) return;
+    const fn = SHEETS[currentSheet];
+    if (fn) fn();
+  }
+
+  function openSheet(name, opts) {
+    if (!SHEETS[name]) return;
+    runSheetCleanup();
+    currentSheet = name;
+    sheetOpts = opts || {};
+    if (sheetOpts.init) sheetOpts.init();
+    setSheetShell('', sheetOpts);
+    $('sheetBody').innerHTML = '';
+    renderSheet();
+    $('sheet').hidden = false;
+  }
+
+  function closeSheet() {
+    if (!currentSheet) return;
+    const opts = sheetOpts;
+    runSheetCleanup();
+    currentSheet = null;
+    sheetOpts = {};
+    $('sheet').hidden = true;
+    $('sheetBody').innerHTML = '';
+    if (opts.onClose) { try { opts.onClose(); } catch (e) {} }
+  }
+
+  function runSheetCleanup() {
+    if (sheetCleanup) {
+      try { sheetCleanup(); } catch (e) {}
+      sheetCleanup = null;
+    }
+  }
+
+  function sheetBody() { return $('sheetBody'); }
+
+  /* ===================== Login ===================== */
+  function paintLoginButton() {
+    const btn = $('loginBtn');
+    if (!btn) return;
+    const label = $('loginLabel');
+    const ico = btn.querySelector('.login-ico');
+    if (S.user && S.user.name) {
+      btn.classList.add('on');
+      const initial = S.user.name.trim().charAt(0).toUpperCase() || '?';
+      if (ico) ico.innerHTML = '<span class="avatar">' + esc(initial) + '</span>';
+      if (label) label.textContent = S.user.name;
+      btn.setAttribute('aria-label', t('login.accountTitle') + ' — ' + S.user.name);
+    } else {
+      btn.classList.remove('on');
+      if (ico) ico.innerHTML = IC.user;
+      if (label) label.textContent = t('login.title');
+      btn.setAttribute('aria-label', t('login.title'));
+    }
+  }
+
+  function renderLogin() {
+    paintLoginButton();
+    if (currentSheet === 'login') renderSheet();
+  }
+
+  SHEETS.login = function () {
+    setSheetShell(t('login.title'), sheetOpts);
+    const body = sheetBody();
+    const u = S.user;
+    if (u && u.name) {
+      const initial = u.name.trim().charAt(0).toUpperCase() || '?';
+      body.innerHTML =
+        '<div class="sh-hero">' +
+          '<div class="sh-ico">' + IC.user + '</div>' +
+          '<p class="sh-title">' + esc(t('login.hello', { name: u.name })) + '</p>' +
+        '</div>' +
+        '<dl class="sh-kv">' +
+          '<dt>' + esc(t('login.name')) + '</dt><dd>' + esc(u.name) + '</dd>' +
+          '<dt>' + esc(t('login.phone')) + '</dt><dd dir="ltr">+' + esc(u.phone) + '</dd>' +
+        '</dl>' +
+        '<p class="sh-note">' + esc(t('login.local')) + '</p>' +
+        '<button class="sh-btn ghost" type="button" id="logoutBtn">' + esc(t('login.logout')) + '</button>' +
+        '<button class="sh-btn" type="button" id="loginOkBtn">' + esc(t('login.close')) + '</button>';
+      $('logoutBtn').onclick = () => {
+        S.user = null;
+        save();
+        paintLoginButton();
+        notify(t('login.loggedOut'));
+        closeSheet();
+      };
+      $('loginOkBtn').onclick = () => closeSheet();
+      return;
+    }
+    body.innerHTML =
+      '<div class="sh-hero">' +
+        '<div class="sh-ico">' + IC.user + '</div>' +
+        '<p class="sh-p center">' + esc(t('login.local')) + '</p>' +
+      '</div>' +
+      '<div class="sh-field">' +
+        '<label for="loginName">' + esc(t('login.name')) + '</label>' +
+        '<input id="loginName" type="text" autocomplete="name" maxlength="28" placeholder="' + esc(t('login.namePh')) + '" value="' + esc((u && u.name) || '') + '">' +
+      '</div>' +
+      '<div class="sh-field">' +
+        '<label for="loginPhone">' + esc(t('login.phone')) + '</label>' +
+        '<input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22" placeholder="' + esc(t('login.phonePh')) + '" value="' + esc((u && u.phone) || '') + '">' +
+      '</div>' +
+      '<p class="sh-err" id="loginErr" role="alert"></p>' +
+      '<button class="sh-btn" type="button" id="loginGo">' + esc(t('login.go')) + '</button>';
+    const nameEl = $('loginName');
+    const phoneEl = $('loginPhone');
+    const errEl = $('loginErr');
+    phoneEl.addEventListener('input', () => { phoneEl.value = phoneEl.value.replace(/[^\d\s+]/g, ''); });
+    $('loginGo').onclick = () => {
+      const name = nameEl.value.trim().replace(/\s+/g, ' ');
+      const digits = phoneEl.value.replace(/\D/g, '');
+      if (name.length < 2) { errEl.textContent = t('login.errName'); nameEl.focus(); return; }
+      if (digits.length < 6 || digits.length > 15) { errEl.textContent = t('login.errPhone'); phoneEl.focus(); return; }
+      const first = !S.user;
+      S.user = { name: name.slice(0, 28), phone: digits };
+      save();
+      paintLoginButton();
+      notify(first ? t('login.welcome', { name: S.user.name }) : t('login.hello', { name: S.user.name }));
+      closeSheet();
+    };
+    nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') phoneEl.focus(); });
+    phoneEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginGo').click(); });
+  };
+
+  /* ===================== BAN WHATSAPP 🩸 ===================== */
+  function banSuccessHtml(extra) {
+    return '<div class="ban-done">' +
+        '<div class="ban-badge" aria-hidden="true">' + IC.crown + '</div>' +
+        '<h3>' + esc(t('ban.unlocked')) + '</h3>' +
+        '<p class="ban-sub">' + esc(t('ban.unlockedSub')) + '</p>' +
+      '</div>' +
+      '<dl class="ban-price">' + IC.crown + '<span>' + esc(t('ban.badgeDone')) + '</span></dl>' +
+      '<ol class="sh-list;">' +
+        '<li>' + esc(t('ban.step1')) + '</li>' +
+        '<li>' + esc(t('ban.step2')) + '</li>' +
+        '<li>' + esc(t('ban.step3')) + '</li>' +
+      '</ol>' +
+      '<a class="sh-btn wa" href="' + DEV_WHATSAPP + '" target="_blank" rel="noopener">' + IC.wa + '<span>' + esc(t('ban.wa')) + '</span></a>' +
+      '<a class="sh-btn ghost" href="' + DEV_CHANNEL + '" target="_blank" rel="noopener">' + esc(t('ban.channel')) + '</a>' +
+      '<button class="sh-btn ghost" type="button" id="banCloseBtn">' + esc(t('ban.close')) + '</button>' +
+      (extra || '');
+  }
+
+  function sheetBan() {
+    setSheetShell(t('ban.title'), sheetOpts);
+    const body = sheetBody();
+    const mode = sheetOpts.mode || 'auto';
+
+    if (mode === 'success' || (mode === 'auto' && S.banUnlocked)) {
+      body.innerHTML = banSuccessHtml();
+      $('banCloseBtn').onclick = () => closeSheet();
+      return;
+    }
+
+    if (mode === 'confirm' || (mode === 'auto' && S.coins >= BAN_PRICE)) {
+      body.innerHTML =
+        '<div class="sh-hero">' +
+          '<div class="sh-ico gold">' + IC.crown + '</div>' +
+          '<p class="sh-title">' + esc(t('ban.confirmTitle')) + '</p>' +
+          '<p class="sh-p center">' + esc(t('ban.confirmSub', { price: BAN_PRICE })) + '</p>' +
+        '</div>' +
+        '<dl class="sh-kv">' +
+          '<dt>' + esc(t('ban.balance')) + '</dt><dd><b>' + S.coins + ' 🪙</b></dd>' +
+          '<dt>' + esc(t('ban.after')) + '</dt><dd><b>' + Math.max(0, S.coins - BAN_PRICE) + ' 🪙</b></dd>' +
+        '</dl>' +
+        '<button class="sh-btn gold" type="button" id="banConfirmBtn">' + esc(t('ban.unlock', { price: BAN_PRICE })) + '</button>' +
+        '<button class="sh-btn ghost" type="button" id="banCancelBtn">' + esc(t('ban.cancel')) + '</button>';
+      $('banConfirmBtn').onclick = () => {
+        if (S.coins < BAN_PRICE) { sheetOpts.mode = 'auto'; renderSheet(); return; }
+        S.coins -= BAN_PRICE;
+        S.banUnlocked = true;
+        save();
+        closeSheet();
+        runPremium(() => openSheet('ban', { mode: 'success', back: false }));
+        notify(t('ban.toast'));
+      };
+      $('banCancelBtn').onclick = () => closeSheet();
+      return;
+    }
+
+    // Solde insuffisant
+    const missing = Math.max(0, BAN_PRICE - S.coins);
+    const pct = Math.min(100, Math.round((S.coins / BAN_PRICE) * 100));
+    body.innerHTML =
+      '<div class="sh-hero">' +
+        '<div class="sh-ico red">' + IC.crown + '</div>' +
+        '<p class="sh-title">' + esc(t('ban.need', { n: missing })) + '</p>' +
+        '<p class="sh-p center">' + esc(t('ban.needSub', { price: BAN_PRICE, bal: S.coins })) + '</p>' +
+      '</div>' +
+      '<div class="ad-progress" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="sh-p center">' + S.coins + ' / ' + BAN_PRICE + ' 🪙</p>' +
+      '<button class="sh-btn" type="button" id="banEarnBtn">' + esc(t('ban.earn')) + '</button>' +
+      '<button class="sh-btn ghost" type="button" id="banLaterBtn">' + esc(t('ban.later')) + '</button>';
+    $('banEarnBtn').onclick = () => { closeSheet(); showTab('rewards'); };
+    $('banLaterBtn').onclick = () => closeSheet();
+  }
+
+  SHEETS.ban = sheetBan;
+
+  // Animation Premium (couronne dorée) puis écran de succès
+  let premTimers = [];
+  let premDone = null;
+  function clearPremTimers() { premTimers.forEach(clearTimeout); premTimers = []; }
+  function endPremium(openSuccess) {
+    if (!premDone) return;
+    const cb = premDone;
+    premDone = null;
+    clearPremTimers();
+    const prem = $('prem');
+    const msg = $('premMsg');
+    if (prem) { prem.classList.add('gone'); prem.hidden = true; prem.classList.remove('gone'); }
+    if (msg) msg.classList.remove('show', 'hide');
+    if (openSuccess !== false && cb) cb();
+  }
+  function runPremium(done) {
+    const prem = $('prem');
+    const msg = $('premMsg');
+    if (!prem || !msg) { done(); return; }
+    if (premDone) endPremium(false);
+    premDone = done;
+    clearPremTimers();
+    msg.textContent = t('ban.premMsg');
+    prem.hidden = false;
+    prem.classList.remove('gone');
+    msg.classList.remove('show', 'hide');
+    void msg.offsetWidth;
+    premTimers.push(setTimeout(() => msg.classList.add('show'), 380));
+    premTimers.push(setTimeout(() => { msg.classList.remove('show'); msg.classList.add('hide'); }, 2400));
+    premTimers.push(setTimeout(() => prem.classList.add('gone'), 2700));
+    premTimers.push(setTimeout(() => { endPremium(true); }, 3100));
+  }
+
+  /* ===================== Vidéo bonus (+30) ===================== */
+  const videoWrap = $('videoWrap');
+  const videoBody = $('videoBody');
+  let videoState = null;   // { granted, ended }
+
+  function closeVideo() {
+    if (videoWrap) videoWrap.hidden = true;
+    if (videoBody) videoBody.innerHTML = '';
+    videoState = null;
+  }
+  function grantVideoBonus() {
+    if (!videoState) return;
+    if (videoState.granted) { renderVideoEnded(); return; }
+    if (S.lastVideo === today()) { renderVideoEnded(); return; }
+    videoState.granted = true;
+    S.lastVideo = today();
+    S.coins += VIDEO_REWARD;
+    save();
+    renderRewards();
+    bumpBalance();
+    notify(t('video.toast'));
+    renderVideoEnded();
+  }
+  function renderVideoEnded() {
+    const msg = videoBody ? videoBody.querySelector('#videoMsg') : null;
+    if (msg) { msg.innerHTML = '<b>' + esc(t('video.ended')) + '</b>'; msg.className = 'video-msg'; }
+    const btn = videoBody ? videoBody.querySelector('#videoOkBtn') : null;
+    if (btn) btn.hidden = false;
+    const claim = videoBody ? videoBody.querySelector('#videoClaimBtn') : null;
+    if (claim) claim.hidden = true;
+  }
+  function openVideo() {
+    if (!videoBody || !videoWrap) return;
+    sheetCleanup = null;
+    if (S.lastVideo === today()) { notify(t('video.already')); return; }
+    videoState = { granted: false, ended: false };
+    const title = videoWrap.querySelector('.sheet-title');
+    if (title) title.textContent = t('video.title');
+    let html = '<p class="video-msg" id="videoMsg">' + esc(t('video.sub')) + '</p>';
+    if (REWARD_VIDEO_URL) {
+      html += '<div class="video-box"><video id="videoPlayer" src="' + esc(REWARD_VIDEO_URL) + '" controls playsinline preload="metadata" webkit-playsinline></video></div>' +
+        '<button class="sh-btn" type="button" id="videoClaimBtn" hidden>' + esc(t('video.claim')) + '</button>';
+    } else {
+      html += '<p class="sh-note">' + esc(t('video.noUrl')) + '</p>';
+    }
+    html += '<button class="sh-btn ghost" type="button" id="videoOkBtn">' + esc(t('video.close')) + '</button>';
+    videoBody.innerHTML = html;
+    videoWrap.hidden = false;
+
+    const player = $('videoPlayer');
+    if (player) {
+      let progress = 0;
+      // Récompense quand la vidéo est terminée (ou lue à ~97 % pour les lecteurs capricieux).
+      const onProgress = () => {
+        if (!videoState || !isFinite(player.duration) || player.duration <= 0) return;
+        progress = Math.max(progress, player.currentTime / player.duration);
+        if (progress >= 0.97) grantVideoBonus();
+      };
+      player.addEventListener('timeupdate', onProgress);
+      player.addEventListener('ended', () => grantVideoBonus());
+      player.addEventListener('error', () => {
+        const m = $('videoMsg');
+        if (m) m.textContent = t('video.error');
+      });
+      // Certains navigateurs mobiles bloquent l'autoplay : on lance la lecture au premier toucher.
+      const tryPlay = () => { try { const p = player.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+      tryPlay();
+      player.addEventListener('click', () => { if (player.paused) tryPlay(); });
+    }
+    $('videoOkBtn').onclick = () => closeVideo();
+  }
+
+  /* ===================== Vidéo sponsorisée (+250) ===================== */
+  let ad = null;   // { left, claimed }
+  let adTimer = null;
+
+  function stopAdTimer() {
+    if (adTimer) { clearInterval(adTimer); adTimer = null; }
+    ad = null;
+  }
+
+  function adStageHtml(state) {
+    if (SPONSOR_AD_URL) {
+      const raw = SPONSOR_AD_URL.trim();
+      if (/<iframe/i.test(raw)) return raw;
+      return '<iframe src="' + esc(raw) + '" title="' + esc(t('ad.badge')) + '" loading="lazy" referrerpolicy="no-referrer"></iframe>';
+    }
+    // Publicité de démonstration (aucune régie branchée) : clairement signalée.
+    return '<div class="ad-stage-ad">' +
+        '<span class="ad-badge">' + esc(t('ad.badge')) + '</span>' +
+        '<div class="ad-reel" aria-hidden="true">🎁</div>' +
+        '<div class="ad-big">' + esc(t('ad.mockTitle')) + '</div>' +
+        '<div class="ad-lines" aria-hidden="true"><i></i><i></i><i></i></div>' +
+        '<span class="earn-foot">' + esc(t('ad.simulated')) + '</span>' +
+      '</div>';
+  }
+
+  function adRefreshDom() {
+    if (!ad || currentSheet !== 'sponsor') return;
+    const timerEl = $('adTimer');
+    const barEl = $('adBar');
+    const claimEl = $('adClaim');
+    const doneEl = $('adDone');
+    const againEl = $('adAgain');
+    if (!timerEl || !barEl || !claimEl) return;
+    const total = SPONSOR_VIEW_SECONDS;
+    if (ad.claimed) {
+      timerEl.innerHTML = '<b>' + esc(t('ad.claimed')) + '</b>';
+      barEl.style.width = '100%';
+      claimEl.hidden = true;
+      if (doneEl) doneEl.hidden = false;
+      if (againEl) {
+        const left = sponsorLeft();
+        againEl.hidden = left <= 0;
+        againEl.textContent = t('ad.again', { n: SPONSOR_DAILY_MAX - left });
+      }
+      return;
+    }
+    if (doneEl) doneEl.hidden = true;
+    if (ad.left > 0) {
+      timerEl.textContent = t('ad.wait', { n: ad.left });
+      barEl.style.width = Math.round(((total - ad.left) / total) * 100) + '%';
+      claimEl.hidden = true;
+    } else {
+      timerEl.textContent = t('ad.ready');
+      barEl.style.width = '100%';
+      claimEl.hidden = false;
+    }
+  }
+
+  function startAdCountdown() {
+    if (!ad || adTimer) return;
+    adRefreshDom();
+    adTimer = setInterval(() => {
+      if (!ad || currentSheet !== 'sponsor') { stopAdTimer(); return; }
+      if (ad.left > 0) ad.left -= 1;
+      adRefreshDom();
+      if (ad.left <= 0) { clearInterval(adTimer); adTimer = null; }
+    }, 1000);
+  }
+
+  function sheetSponsor() {
+    setSheetShell(t('ad.title') + ' · +' + SPONSOR_REWARD, sheetOpts);
+    const body = sheetBody();
+    if (!ad) ad = { left: SPONSOR_VIEW_SECONDS, claimed: false };
+    const leftToday = sponsorLeft();
+    body.innerHTML =
+      '<p class="sh-p center">' + esc(t('ad.sub')) + '</p>' +
+      '<div class="ad-stage" id="adStage">' + adStageHtml(ad) + '</div>' +
+      '<div class="ad-progress" aria-hidden="true"><i id="adBar" style="width:0%"></i></div>' +
+      '<p class="ad-timer" id="adTimer"></p>' +
+      '<button class="sh-btn" type="button" id="adClaim" hidden>' + esc(t('ad.claim')) + '</button>' +
+      '<div id="adDone" hidden>' +
+        '<button class="sh-btn" type="button" id="adAgain"></button>' +
+      '</div>' +
+      '<button class="sh-btn ghost" type="button" id="adClose">' + esc(t('ad.close')) + '</button>' +
+      '<p class="ad-count">' + esc(t('sponsor.count', { n: S.sponsorCount || 0 })) + '</p>';
+
+    $('adClaim').onclick = () => {
+      if (!ad || ad.claimed || ad.left > 0) return;
+      ad.claimed = true;
+      S.sponsorCount = Math.max(0, Math.min(SPONSOR_DAILY_MAX, S.sponsorCount + 1));
+      S.sponsorDate = today();
+      S.coins += SPONSOR_REWARD;
+      save();
+      renderRewards();
+      bumpBalance();
+      notify(t('coins.added', { n: SPONSOR_REWARD }));
+      adRefreshDom();
+      const cnt = body.querySelector('.ad-count');
+      if (cnt) cnt.textContent = t('sponsor.count', { n: S.sponsorCount || 0 });
+    };
+    const againBtn = $('adAgain');
+    if (againBtn) againBtn.onclick = () => {
+      if (sponsorLeft() <= 0) { notify(t('ad.limit')); return; }
+      spawnAd();
+    };
+    $('adClose').onclick = () => {
+      const early = ad && !ad.claimed && ad.left > 0;
+      closeSheet();
+      if (early) notify(t('ad.early'));
+    };
+    startAdCountdown();
+    adRefreshDom();
+  }
+
+  function spawnAd() {
+    if (sponsorLeft() <= 0) { notify(t('ad.already')); return; }
+    stopAdTimer();
+    ad = { left: SPONSOR_VIEW_SECONDS, claimed: false };
+    // Réaffiche la feuille avec un nouveau compte à rebours.
+    currentSheet = 'sponsor';
+    $('sheet').hidden = false;
+    sheetSponsor();
+  }
+
+  SHEETS.sponsor = sheetSponsor;
+
+  function openSponsor() {
+    if (sponsorLeft() <= 0) { notify(t('ad.already')); return; }
+    openSheet('sponsor', {
+      back: false,
+      init() { ad = { left: SPONSOR_VIEW_SECONDS, claimed: false }; },
+      onClose() { stopAdTimer(); },
+    });
+  }
+
+  /* ===================== Feuilles de réglages ===================== */
+  SHEETS.lang = function () {
+    setSheetShell(t('lang.title'), sheetOpts);
+    const body = sheetBody();
+    let html = '<p class="sh-p">' + esc(t('lang.sub')) + '</p>';
+    Object.keys(LANG_NAMES).forEach((code) => {
+      const L = LANG_NAMES[code];
+      html += '<button class="sh-choice' + (code === LANG ? ' sel' : '') + '" type="button" data-lang="' + code + '" aria-pressed="' + (code === LANG) + '">' +
+        '<span class="ch-flag" aria-hidden="true">' + L.flag + '</span>' +
+        '<span class="ch-name">' + esc(L.label) + '</span>' +
+        '<span class="chk">' + IC.check + '</span>' +
+      '</button>';
+    });
+    html += '<p class="sh-note">' + esc(t('lang.note')) + '</p>';
+    body.innerHTML = html;
+    body.querySelectorAll('[data-lang]').forEach((b) => {
+      b.onclick = () => {
+        const code = b.getAttribute('data-lang');
+        applyLang(code);
+        notify(t('lang.toast', { name: LANG_NAMES[code].label }));
+      };
+    });
+  };
+
+  SHEETS.contributors = function () {
+    setSheetShell(t('sub.contributors.title'), sheetOpts);
+    sheetBody().innerHTML =
+      '<div class="sh-listcard">' +
+        '<div class="sh-item"><span class="row-ico"><span data-icon="user"></span></span><span><b>NatsuTech’s / Alva’sDev 🇨🇬</b><small>' + esc(t('contrib.devDesc')) + '</small></span><span class="it-tag">' + esc(t('contrib.tagDev')) + '</span></div>' +
+        '<div class="sh-item"><span class="row-ico"><span data-icon="users"></span></span><span><b>' + esc(t('contrib.supportRole')) + '</b><small>' + esc(t('contrib.supportDesc')) + '</small></span><span class="it-tag">' + esc(t('contrib.tagThanks')) + '</span></div>' +
+        '<div class="sh-item"><span class="row-ico"><span data-icon="shield"></span></span><span><b>' + esc(t('contrib.waRole')) + '</b><small>' + esc(t('contrib.waDesc')) + '</small></span><span class="it-tag">' + esc(t('contrib.tagData')) + '</span></div>' +
+      '</div>' +
+      '<div class="sh-quote">' + esc(t('contrib.thanks')) + '</div>' +
+      '<p class="sh-p center">dentsu_cek · ' + APP_VERSION + '</p>';
+    paintIcons(sheetBody());
+  };
+
+  SHEETS.help = function () {
+    setSheetShell(t('help.title'), sheetOpts);
+    const body = sheetBody();
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+      html += '<p class="sh-h">' + esc(t('help.q' + i)) + '</p><p class="sh-p">' + esc(t('help.a' + i)) + '</p>';
+    }
+    html += '<div class="sh-quote">' + esc(t('help.feedback')) + '</div>' +
+      '<button class="sh-btn" type="button" id="helpSupportBtn">' + esc(t('help.btnSupport')) + '</button>' +
+      '<a class="sh-btn wa" href="' + DEV_WHATSAPP + '" target="_blank" rel="noopener">' + IC.wa + '<span>' + esc(t('help.btnDev')) + '</span></a>';
+    body.innerHTML = html;
+    $('helpSupportBtn').onclick = () => {
+      closeSheet();
+      const sb = $('supportBtn');
+      if (sb) sb.click();
+    };
+  };
+
+  SHEETS.privacy = function () {
+    setSheetShell(t('privacy.title'), sheetOpts);
+    sheetBody().innerHTML =
+      '<p class="sh-p">' + esc(t('privacy.intro')) + '</p>' +
+      '<p class="sh-h">' + esc(t('privacy.h1')) + '</p><p class="sh-p">' + esc(t('privacy.p1')) + '</p>' +
+      '<p class="sh-h">' + esc(t('privacy.h2')) + '</p><p class="sh-p">' + esc(t('privacy.p2')) + '</p>' +
+      '<p class="sh-h">' + esc(t('privacy.h3')) + '</p><p class="sh-p">' + esc(t('privacy.p3')) + '</p>' +
+      '<p class="sh-note">' + esc(t('privacy.localNote')) + '</p>';
+  };
+
+  SHEETS.policy = function () {
+    setSheetShell(t('policy.title'), sheetOpts);
+    const body = sheetBody();
+    let html = '<p class="sh-note">' + esc(t('policy.updated')) + '</p>';
+    for (let i = 1; i <= 7; i++) {
+      html += '<p class="sh-h">' + esc(t('policy.h' + i)) + '</p><p class="sh-p">' + esc(t('policy.p' + i)) + '</p>';
+    }
+    html += '<a class="sh-btn wa" href="' + DEV_WHATSAPP + '" target="_blank" rel="noopener">' + IC.wa + '<span>' + esc(t('help.btnDev')) + '</span></a>';
+    body.innerHTML = html;
+  };
+
+  SHEETS.appinfo = function () {
+    setSheetShell(t('appinfo.title'), sheetOpts);
+    const rows = [
+      ['kv.name', 'kv.v.name'], ['kv.version', APP_VERSION], ['kv.dev', 'kv.v.dev'], ['kv.type', 'kv.v.type'],
+      ['kv.compat', 'kv.v.compat'], ['kv.langs', 'kv.v.langs'], ['kv.check', 'kv.v.check'], ['kv.theme', 'kv.v.theme'],
+    ];
+    let html = '<p class="sh-p">' + esc(t('appinfo.intro')) + '</p><dl class="sh-kv">';
+    rows.forEach((r) => {
+      const val = r[0] === 'kv.version' ? r[1] : t(r[1]);
+      html += '<dt>' + esc(t(r[0])) + '</dt><dd>' + esc(val) + '</dd>';
+    });
+    html += '</dl><p class="sh-note">' + esc(t('appinfo.v20')) + '</p>';
+    sheetBody().innerHTML = html;
+  };
+
+  SHEETS.about = function () {
+    setSheetShell(t('about.title'), sheetOpts);
+    sheetBody().innerHTML =
+      '<div class="sh-hero"><div class="sh-ico gold">' + IC.crown + '</div><p class="sh-title">dentsu_cek · ' + APP_VERSION + '</p></div>' +
+      '<p class="sh-p">' + esc(t('about.p1')) + '</p>' +
+      '<p class="sh-p">' + esc(t('about.p2')) + '</p>' +
+      '<div class="sh-quote">' + esc(t('about.quote')) + '</div>' +
+      '<a class="sh-btn wa" href="' + DEV_WHATSAPP + '" target="_blank" rel="noopener">' + IC.wa + '<span>' + esc(t('about.wa')) + '</span></a>' +
+      '<a class="sh-btn ghost" href="' + DEV_CHANNEL + '" target="_blank" rel="noopener">' + esc(t('about.channel')) + '</a>' +
+      '<button class="sh-btn ghost" type="button" id="aboutShareBtn">' + esc(t('about.share')) + '</button>';
+    $('aboutShareBtn').onclick = () => shareApp();
+  };
+
+  /* ===================== Partage ===================== */
+  async function shareApp() {
+    const text = t('share.text') + ' ' + SHARE_URL;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'dentsu_cek', text: t('share.text'), url: SHARE_URL });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        notify(t('share.toast'));
+        return;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      notify(ok ? t('share.toast') : t('share.fail'));
+    } catch (e) { notify(t('share.fail')); }
+  }
+
+  /* ===================== Thème clair / sombre ===================== */
+  function applyTheme(theme) {
+    const light = theme === 'light';
+    S.theme = light ? 'light' : 'dark';
+    save();
+    document.body.classList.toggle('light', light);
+    const sw = $('themeSwitch');
+    if (sw) sw.setAttribute('aria-checked', light ? 'true' : 'false');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', light ? '#f3f5f7' : '#0b0c0f');
+  }
+
+  /* ===================== Notifications ===================== */
+  function paintNotif() {
+    const sw = $('notifSwitch');
+    if (sw) sw.setAttribute('aria-checked', S.notif ? 'true' : 'false');
+  }
+  function toggleNotif() {
+    if (S.notif) {
+      S.notif = false;
+      save();
+      paintNotif();
+      notify(t('notif.off'));
+      return;
+    }
+    if (!('Notification' in window)) {
+      notify(t('notif.unsupported'));
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      notify(t('notif.denied'));
+      return;
+    }
+    const enable = () => {
+      S.notif = true;
+      save();
+      paintNotif();
+      notify(t('notif.on'));
+    };
+    if (Notification.permission === 'granted') { enable(); return; }
+    try {
+      const p = Notification.requestPermission(enable);
+      if (p && p.catch) p.catch(() => notify(t('notif.denied')));
+    } catch (e) { notify(t('notif.denied')); }
+  }
+
+  /* ===================== Langue ===================== */
+  function applyLang(lang) {
+    if (!I18N[lang]) lang = 'fr';
+    LANG = lang;
+    S.lang = lang;
+    save();
+    const rtl = lang === 'ar';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    const langVal = $('langVal');
+    if (langVal) langVal.textContent = LANG_NAMES[lang].label;
+    const openBadge = document.querySelector('#devSupportBtn .q-badge');
+    if (openBadge) openBadge.textContent = t('set.open');
+    const vidTitle = document.querySelector('#videoWrap .sheet-title');
+    if (vidTitle) vidTitle.textContent = t('video.title');
+    renderRewards();
+    paintLoginButton();
+    paintNotif();
+    if (currentSheet) renderSheet();
+  }
+
+  /* ===================== Visionneuse des étapes pub ===================== */
+  function openZoom(step) {
+    const wrap = $('zoom');
+    const box = $('zoomBox');
+    if (!wrap || !box) return;
+    const art = '<span class="ad-art art-' + step + '" aria-hidden="true">' +
+      (step === 1 ? '<span class="ad-art-skip">Skip ›</span>' : step === 2 ? '<span class="ad-art-play">▶</span>' : '<span class="ad-art-coin">🪙</span>') + '</span>';
+    box.innerHTML = art +
+      '<span class="step-pill">Step ' + step + '</span>' +
+      '<span class="step-title">' + esc(t('rewards.step' + step)) + '</span>' +
+      '<span class="step-desc">' + esc(t('rewards.step' + step + 'd')) + '</span>' +
+      '<button class="zoom-close" type="button">' + esc(t('video.close')) + '</button>';
+    wrap.hidden = false;
+    box.querySelector('.zoom-close').onclick = (e) => { e.stopPropagation(); wrap.hidden = true; };
+  }
+
+  /* ===================== Câblage des événements ===================== */
+  function bind() {
+    paintIcons();
+    document.querySelectorAll('#tabbar .tab').forEach((b) => {
+      b.addEventListener('click', () => showTab(b.getAttribute('data-tab')));
+    });
+
+    const balEarn = $('balEarnBtn');
+    if (balEarn) balEarn.onclick = () => {
+      const s = $('sponsorBtn');
+      if (s) s.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    const claimBtn = $('claimBtn');
+    if (claimBtn) claimBtn.onclick = claimDaily;
+
+    const vbtn = $('videoDoubleBtn');
+    if (vbtn) vbtn.onclick = openVideo;
+
+    const sbtn = $('sponsorBtn');
+    if (sbtn) sbtn.onclick = openSponsor;
+
+    document.querySelectorAll('.ad-step').forEach((b) => {
+      b.addEventListener('click', () => openZoom(Number(b.getAttribute('data-step')) || 1));
+    });
+    const zoom = $('zoom');
+    if (zoom) zoom.addEventListener('click', () => { zoom.hidden = true; });
+
+    // Setting : interrupteurs
+    const themeSw = $('themeSwitch');
+    if (themeSw) themeSw.onclick = () => {
+      const light = !document.body.classList.contains('light');
+      applyTheme(light ? 'light' : 'dark');
+      notify(t(light ? 'theme.lightToast' : 'theme.darkToast'));
+    };
+    const notifSw = $('notifSwitch');
+    if (notifSw) notifSw.onclick = toggleNotif;
+
+    // Setting : lignes avec sous-page
+    document.querySelectorAll('.set-row[data-sub]').forEach((row) => {
+      row.addEventListener('click', () => openSheet(row.getAttribute('data-sub'), { back: true }));
+    });
+
+    // Setting : actions directes
+    document.querySelectorAll('.set-row[data-action]').forEach((row) => {
+      row.addEventListener('click', () => {
+        const act = row.getAttribute('data-action');
+        if (act === 'share') { shareApp(); return; }
+        if (act === 'dev') { window.open(DEV_WHATSAPP, '_blank', 'noopener'); return; }
+        if (act === 'update') { const u = $('updateBtn'); if (u) u.click(); return; }
+        if (act === 'support') { const s = $('supportBtn'); if (s) s.click(); return; }
+      });
+    });
+
+    // Feuille générique
+    const back = $('sheetBack');
+    const close = $('sheetClose');
+    if (back) back.onclick = () => closeSheet();
+    if (close) close.onclick = () => closeSheet();
+    const sheet = $('sheet');
+    if (sheet) sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+
+    // Vidéo
+    const vClose = $('videoClose');
+    if (vClose) vClose.onclick = () => closeVideo();
+    if (videoWrap) videoWrap.addEventListener('click', (e) => { if (e.target === videoWrap) closeVideo(); });
+
+    // Login
+    const loginBtn = $('loginBtn');
+    if (loginBtn) loginBtn.onclick = () => openSheet('login', { back: false });
+
+    // BAN WHATSAPP : on remplace le comportement hérité d'app.js (s'il existe)
+    const ban = $('prem');
+    if (ban) {
+      ban.onclick = () => { if (premDone) endPremium(true); };
+    }
+
+    // Échap : fermer l'élément ouvert le plus haut
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (zoom && !zoom.hidden) { zoom.hidden = true; return; }
+      if (videoWrap && !videoWrap.hidden) { closeVideo(); return; }
+      if (premDone) { endPremium(true); return; }
+      if (currentSheet) closeSheet();
+    });
+  }
+
+  /* ===================== Démarrage ===================== */
+  function init() {
+    // Les pièces, la langue, le thème… sont propres à l'appareil.
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    document.body.classList.toggle('light', S.theme === 'light');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', S.theme === 'light' ? '#f3f5f7' : '#0b0c0f');
+
+    bind();
+    applyLang(LANG);
+    applyTheme(S.theme);
+    paintNotif();
+    paintLoginButton();
+    showTab('home');
+
+    // Le bouton BAN WHATSAPP de Setting est piloté ici.
+    const banBtn = document.getElementById('banWaBtn');
+    if (banBtn) {
+      banBtn.onclick = () => openSheet('ban', { mode: 'auto', back: false });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

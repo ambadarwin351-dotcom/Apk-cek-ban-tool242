@@ -1,4 +1,4 @@
-/* Service de vérification WhatsApp pour Abou Al-Meta.
+/* Service de vérification WhatsApp pour dentsu_cek.
  *
  * GET /api/check?number=<chiffres>
  *   Lit la page officielle https://wa.me/<numéro> avec un User-Agent Android Chrome.
