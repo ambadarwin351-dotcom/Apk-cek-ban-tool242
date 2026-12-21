@@ -252,6 +252,8 @@
     });
     const m = $('menu');
     if (m) m.hidden = true;
+    // Le bouton Login n'apparaît en haut à droite que sur la page Setting.
+    document.body.classList.toggle('tab-settings', name === 'settings');
     if (name === 'rewards') renderRewards();
     if (name === 'settings') renderBanBadge();
     if (!opts || !opts.keepScroll) {
