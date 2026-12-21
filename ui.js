@@ -10,12 +10,13 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.1.0';
+  const APP_VERSION = 'V20.2.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
   const REWARD_VIDEO_URL = 'https://files.catbox.moe/nr9siz.mp4';
-  const VIDEO_REWARD = 100;            // pièces (1 fois par jour)
+  const VIDEO_REWARD = 100;            // pièces par vidéo
+  const VIDEO_DAILY_MAX = 3;           // vidéos bonus par jour
 
   const CHECKIN_REWARDS = [20, 25, 30, 35, 45, 60, 100];
   const BAN_PRICE = 500;
@@ -33,7 +34,7 @@
   /* ===================== État local ===================== */
   const STORE_KEY = 'dentsu_cek_v20';
   const DEFAULTS = {
-    coins: 0, streak: 0, lastCheckin: '', lastVideo: '',
+    coins: 0, streak: 0, lastCheckin: '', videoDate: '', videoCount: 0,
     lang: 'fr', theme: 'dark', notif: false, user: null, banUnlocked: false,
   };
   const store = {
@@ -136,6 +137,13 @@
     const lc = S.lastCheckin;
     return (lc === today() || lc === yesterday()) ? Math.max(0, S.streak || 0) : 0;
   }
+  // Vidéos bonus restantes aujourd'hui (3 par jour, remises à zéro chaque jour).
+  function videoLeft() {
+    const d = today();
+    if (S.videoDate !== d) { S.videoDate = d; S.videoCount = 0; save(); }
+    return Math.max(0, VIDEO_DAILY_MAX - (S.videoCount || 0));
+  }
+
   function renderRewards() {
     const claimed = S.lastCheckin === today();
     const eff = effStreak();
@@ -179,12 +187,13 @@
 
     const vbtn = $('videoDoubleBtn');
     if (vbtn) {
-      if (S.lastVideo === today()) {
+      const left = videoLeft();
+      if (left <= 0) {
         vbtn.disabled = true;
         vbtn.textContent = t('video.doneBtn');
       } else {
         vbtn.disabled = false;
-        vbtn.innerHTML = '<span class="vid-ico" aria-hidden="true">' + IC.video + '</span><span>' + esc(t('video.btn')) + '</span>';
+        vbtn.innerHTML = '<span class="vid-ico" aria-hidden="true">' + IC.video + '</span><span>' + esc(t('video.btn')) + ' · ' + left + '/' + VIDEO_DAILY_MAX + '</span>';
       }
     }
 
@@ -502,9 +511,10 @@
   function grantVideoBonus() {
     if (!videoState) return;
     if (videoState.granted) { renderVideoEnded(); return; }
-    if (S.lastVideo === today()) { renderVideoEnded(); return; }
+    if (videoLeft() <= 0) { renderVideoEnded(); return; }
     videoState.granted = true;
-    S.lastVideo = today();
+    S.videoCount = (S.videoCount || 0) + 1;
+    S.videoDate = today();
     S.coins += VIDEO_REWARD;
     save();
     renderRewards();
@@ -514,7 +524,8 @@
   }
   function renderVideoEnded() {
     const msg = videoBody ? videoBody.querySelector('#videoMsg') : null;
-    if (msg) { msg.innerHTML = '<b>' + esc(t('video.ended')) + '</b>'; msg.className = 'video-msg'; }
+    const leftAfter = videoLeft();
+    if (msg) { msg.innerHTML = '<b>' + esc(leftAfter > 0 ? t('video.endedMore', { n: leftAfter }) : t('video.ended')) + '</b>'; msg.className = 'video-msg'; }
     const btn = videoBody ? videoBody.querySelector('#videoOkBtn') : null;
     if (btn) btn.hidden = false;
     const claim = videoBody ? videoBody.querySelector('#videoClaimBtn') : null;
@@ -523,7 +534,7 @@
   function openVideo() {
     if (!videoBody || !videoWrap) return;
     sheetCleanup = null;
-    if (S.lastVideo === today()) { notify(t('video.already')); return; }
+    if (videoLeft() <= 0) { notify(t('video.already')); return; }
     videoState = { granted: false, ended: false };
     const title = videoWrap.querySelector('.sheet-title');
     if (title) title.textContent = t('video.title');
