@@ -1,8 +1,7 @@
 /* dentsu_cek V20 — interface applicative (chargée après app.js)
  *
  *  - barre du bas HOME / REWARDS / SETTING
- *  - Rewards : solde de pièces, check-in quotidien 7 jours, vidéo bonus (+30 / jour),
- *              vidéo sponsorisée (+250, 10 / jour)
+ *  - Rewards : solde de pièces, check-in quotidien 7 jours, vidéo bonus (+100 / jour)
  *  - Setting : actions rapides (Mise à jour, Dev support, BAN WHATSAPP), sous-pages
  *  - Login local, thème clair/sombre, notifications, 4 langues (fr, en, ar RTL, es)
  *  - BAN WHATSAPP 🩸 débloqué avec 500 pièces
@@ -11,19 +10,12 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.0.0';
+  const APP_VERSION = 'V20.1.0';
 
   /* ===================== Configuration ===================== */
-  // « Watch a video to double (+30) » : lien de la vidéo bonus.
+  // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
   const REWARD_VIDEO_URL = 'https://files.catbox.moe/nr9siz.mp4';
-  const VIDEO_REWARD = 30;             // pièces (1 fois par jour)
-
-  // « Watch a sponsor video » : URL de la page de pub, ou code <iframe …></iframe>.
-  // Vide ('') = publicité de démonstration intégrée (aucune régie branchée pour l'instant).
-  const SPONSOR_AD_URL = '';
-  const SPONSOR_VIEW_SECONDS = 8;      // compte à rebours avant de pouvoir réclamer
-  const SPONSOR_REWARD = 250;
-  const SPONSOR_DAILY_MAX = 10;
+  const VIDEO_REWARD = 100;            // pièces (1 fois par jour)
 
   const CHECKIN_REWARDS = [20, 25, 30, 35, 45, 60, 100];
   const BAN_PRICE = 500;
@@ -42,7 +34,6 @@
   const STORE_KEY = 'dentsu_cek_v20';
   const DEFAULTS = {
     coins: 0, streak: 0, lastCheckin: '', lastVideo: '',
-    sponsorDate: '', sponsorCount: 0,
     lang: 'fr', theme: 'dark', notif: false, user: null, banUnlocked: false,
   };
   const store = {
@@ -145,15 +136,6 @@
     const lc = S.lastCheckin;
     return (lc === today() || lc === yesterday()) ? Math.max(0, S.streak || 0) : 0;
   }
-  function resetSponsorIfNewDay() {
-    const d = today();
-    if (S.sponsorDate !== d) { S.sponsorDate = d; S.sponsorCount = 0; save(); }
-  }
-  function sponsorLeft() {
-    resetSponsorIfNewDay();
-    return Math.max(0, SPONSOR_DAILY_MAX - (S.sponsorCount || 0));
-  }
-
   function renderRewards() {
     const claimed = S.lastCheckin === today();
     const eff = effStreak();
@@ -206,8 +188,6 @@
       }
     }
 
-    const sc = $('sponsorCount');
-    if (sc) sc.textContent = t('sponsor.count', { n: sponsorLeft() === 0 ? SPONSOR_DAILY_MAX : (S.sponsorCount || 0) });
     const foot = $('earnFoot');
     if (foot) foot.textContent = t('rw.foot');
 
@@ -509,7 +489,7 @@
     premTimers.push(setTimeout(() => { endPremium(true); }, 3100));
   }
 
-  /* ===================== Vidéo bonus (+30) ===================== */
+  /* ===================== Vidéo bonus (+100) ===================== */
   const videoWrap = $('videoWrap');
   const videoBody = $('videoBody');
   let videoState = null;   // { granted, ended }
@@ -579,141 +559,6 @@
       player.addEventListener('click', () => { if (player.paused) tryPlay(); });
     }
     $('videoOkBtn').onclick = () => closeVideo();
-  }
-
-  /* ===================== Vidéo sponsorisée (+250) ===================== */
-  let ad = null;   // { left, claimed }
-  let adTimer = null;
-
-  function stopAdTimer() {
-    if (adTimer) { clearInterval(adTimer); adTimer = null; }
-    ad = null;
-  }
-
-  function adStageHtml(state) {
-    if (SPONSOR_AD_URL) {
-      const raw = SPONSOR_AD_URL.trim();
-      if (/<iframe/i.test(raw)) return raw;
-      return '<iframe src="' + esc(raw) + '" title="' + esc(t('ad.badge')) + '" loading="lazy" referrerpolicy="no-referrer"></iframe>';
-    }
-    // Publicité de démonstration (aucune régie branchée) : clairement signalée.
-    return '<div class="ad-stage-ad">' +
-        '<span class="ad-badge">' + esc(t('ad.badge')) + '</span>' +
-        '<div class="ad-reel" aria-hidden="true">🎁</div>' +
-        '<div class="ad-big">' + esc(t('ad.mockTitle')) + '</div>' +
-        '<div class="ad-lines" aria-hidden="true"><i></i><i></i><i></i></div>' +
-        '<span class="earn-foot">' + esc(t('ad.simulated')) + '</span>' +
-      '</div>';
-  }
-
-  function adRefreshDom() {
-    if (!ad || currentSheet !== 'sponsor') return;
-    const timerEl = $('adTimer');
-    const barEl = $('adBar');
-    const claimEl = $('adClaim');
-    const doneEl = $('adDone');
-    const againEl = $('adAgain');
-    if (!timerEl || !barEl || !claimEl) return;
-    const total = SPONSOR_VIEW_SECONDS;
-    if (ad.claimed) {
-      timerEl.innerHTML = '<b>' + esc(t('ad.claimed')) + '</b>';
-      barEl.style.width = '100%';
-      claimEl.hidden = true;
-      if (doneEl) doneEl.hidden = false;
-      if (againEl) {
-        const left = sponsorLeft();
-        againEl.hidden = left <= 0;
-        againEl.textContent = t('ad.again', { n: SPONSOR_DAILY_MAX - left });
-      }
-      return;
-    }
-    if (doneEl) doneEl.hidden = true;
-    if (ad.left > 0) {
-      timerEl.textContent = t('ad.wait', { n: ad.left });
-      barEl.style.width = Math.round(((total - ad.left) / total) * 100) + '%';
-      claimEl.hidden = true;
-    } else {
-      timerEl.textContent = t('ad.ready');
-      barEl.style.width = '100%';
-      claimEl.hidden = false;
-    }
-  }
-
-  function startAdCountdown() {
-    if (!ad || adTimer) return;
-    adRefreshDom();
-    adTimer = setInterval(() => {
-      if (!ad || currentSheet !== 'sponsor') { stopAdTimer(); return; }
-      if (ad.left > 0) ad.left -= 1;
-      adRefreshDom();
-      if (ad.left <= 0) { clearInterval(adTimer); adTimer = null; }
-    }, 1000);
-  }
-
-  function sheetSponsor() {
-    setSheetShell(t('ad.title') + ' · +' + SPONSOR_REWARD, sheetOpts);
-    const body = sheetBody();
-    if (!ad) ad = { left: SPONSOR_VIEW_SECONDS, claimed: false };
-    const leftToday = sponsorLeft();
-    body.innerHTML =
-      '<p class="sh-p center">' + esc(t('ad.sub')) + '</p>' +
-      '<div class="ad-stage" id="adStage">' + adStageHtml(ad) + '</div>' +
-      '<div class="ad-progress" aria-hidden="true"><i id="adBar" style="width:0%"></i></div>' +
-      '<p class="ad-timer" id="adTimer"></p>' +
-      '<button class="sh-btn" type="button" id="adClaim" hidden>' + esc(t('ad.claim')) + '</button>' +
-      '<div id="adDone" hidden>' +
-        '<button class="sh-btn" type="button" id="adAgain"></button>' +
-      '</div>' +
-      '<button class="sh-btn ghost" type="button" id="adClose">' + esc(t('ad.close')) + '</button>' +
-      '<p class="ad-count">' + esc(t('sponsor.count', { n: S.sponsorCount || 0 })) + '</p>';
-
-    $('adClaim').onclick = () => {
-      if (!ad || ad.claimed || ad.left > 0) return;
-      ad.claimed = true;
-      S.sponsorCount = Math.max(0, Math.min(SPONSOR_DAILY_MAX, S.sponsorCount + 1));
-      S.sponsorDate = today();
-      S.coins += SPONSOR_REWARD;
-      save();
-      renderRewards();
-      bumpBalance();
-      notify(t('coins.added', { n: SPONSOR_REWARD }));
-      adRefreshDom();
-      const cnt = body.querySelector('.ad-count');
-      if (cnt) cnt.textContent = t('sponsor.count', { n: S.sponsorCount || 0 });
-    };
-    const againBtn = $('adAgain');
-    if (againBtn) againBtn.onclick = () => {
-      if (sponsorLeft() <= 0) { notify(t('ad.limit')); return; }
-      spawnAd();
-    };
-    $('adClose').onclick = () => {
-      const early = ad && !ad.claimed && ad.left > 0;
-      closeSheet();
-      if (early) notify(t('ad.early'));
-    };
-    startAdCountdown();
-    adRefreshDom();
-  }
-
-  function spawnAd() {
-    if (sponsorLeft() <= 0) { notify(t('ad.already')); return; }
-    stopAdTimer();
-    ad = { left: SPONSOR_VIEW_SECONDS, claimed: false };
-    // Réaffiche la feuille avec un nouveau compte à rebours.
-    currentSheet = 'sponsor';
-    $('sheet').hidden = false;
-    sheetSponsor();
-  }
-
-  SHEETS.sponsor = sheetSponsor;
-
-  function openSponsor() {
-    if (sponsorLeft() <= 0) { notify(t('ad.already')); return; }
-    openSheet('sponsor', {
-      back: false,
-      init() { ad = { left: SPONSOR_VIEW_SECONDS, claimed: false }; },
-      onClose() { stopAdTimer(); },
-    });
   }
 
   /* ===================== Feuilles de réglages ===================== */
@@ -946,19 +791,13 @@
     });
 
     const balEarn = $('balEarnBtn');
-    if (balEarn) balEarn.onclick = () => {
-      const s = $('sponsorBtn');
-      if (s) s.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
+    if (balEarn) balEarn.onclick = () => openVideo();
 
     const claimBtn = $('claimBtn');
     if (claimBtn) claimBtn.onclick = claimDaily;
 
     const vbtn = $('videoDoubleBtn');
     if (vbtn) vbtn.onclick = openVideo;
-
-    const sbtn = $('sponsorBtn');
-    if (sbtn) sbtn.onclick = openSponsor;
 
     document.querySelectorAll('.ad-step').forEach((b) => {
       b.addEventListener('click', () => openZoom(Number(b.getAttribute('data-step')) || 1));
@@ -1008,6 +847,10 @@
     // Login
     const loginBtn = $('loginBtn');
     if (loginBtn) loginBtn.onclick = () => openSheet('login', { back: false });
+
+    // Setting : chevron retour (comme une barre d'app native) → retour à Home
+    const setBack = $('setBack');
+    if (setBack) setBack.onclick = () => showTab('home');
 
     // BAN WHATSAPP : on remplace le comportement hérité d'app.js (s'il existe)
     const ban = $('prem');

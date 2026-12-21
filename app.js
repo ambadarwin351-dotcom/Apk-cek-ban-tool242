@@ -134,7 +134,9 @@ function refreshState() {
 // la fonction Vercel en absolu (CORS ouvert), pour que toutes les copies fonctionnent.
 const VERCEL_HOST = 'dentsu-cek-ban.vercel.app';
 const VERCEL_ORIGIN = 'https://dentsu-cek-ban.vercel.app/';
-const LOCAL_API = (location.hostname === VERCEL_HOST ? '' : VERCEL_ORIGIN) + 'api/check?number=';
+// 1) service du domaine courant (relatif) ; 2) repli sur le domaine officiel si le 1er échoue.
+const LOCAL_API = 'api/check?number=';
+const REMOTE_API = VERCEL_ORIGIN + 'api/check?number=';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -166,6 +168,7 @@ async function realCheck(full) {
   const endpoints = [];
   if (CHECK_API) endpoints.push({ name: 'api', url: CHECK_API + encodeURIComponent(full) });
   endpoints.push({ name: 'service', url: LOCAL_API + encodeURIComponent(full) });
+  if (REMOTE_API !== LOCAL_API) endpoints.push({ name: 'service+', url: REMOTE_API + encodeURIComponent(full) });
 
   const errors = [];
   for (const ep of endpoints) {
@@ -421,8 +424,14 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.0.0';
+const APP_VERSION = 'V20.1.0';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
+
+// La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.
+function paintVersions() {
+  document.querySelectorAll('[data-ver]').forEach((el) => { el.textContent = APP_VERSION; });
+}
+paintVersions();
 
 $('devSupportBtn').onclick = () => {
   window.open(DEV_WHATSAPP, '_blank', 'noopener');
@@ -430,12 +439,22 @@ $('devSupportBtn').onclick = () => {
 
 // Lit la version publiée en ligne : le service worker porte la version dans son cache.
 async function fetchOnlineVersion() {
-  const res = await fetchWithTimeout('sw.js?t=' + Date.now() + Math.random(), 12000);
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const txt = await res.text();
-  const m = txt.match(/CACHE\s*=\s*['"]dentsu-cek-([^'"]+)['"]/);
-  if (!m) throw new Error('version illisible');
-  return m[1].trim();
+  const bust = '?t=' + Date.now() + Math.round(Math.random() * 1e6);
+  // Le sw.js du domaine courant d'abord, puis celui du domaine officiel (copies hébergées ailleurs).
+  const urls = ['sw.js' + bust];
+  if (location.origin !== VERCEL_ORIGIN.replace(/\/$/, '')) urls.push(VERCEL_ORIGIN + 'sw.js' + bust);
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      const res = await fetchWithTimeout(url, 12000);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const txt = await res.text();
+      const m = txt.match(/CACHE\s*=\s*['"]dentsu-cek-([^'"]+)['"]/);
+      if (!m) throw new Error('version illisible');
+      return m[1].trim();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('hors ligne');
 }
 
 let updateFound = false;
@@ -470,16 +489,24 @@ async function applyUpdate() {
   go.disabled = true;
   go.textContent = 'Mise à jour…';
   try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => Promise.race([
+        r.update().catch(() => {}),
+        new Promise((res) => setTimeout(res, 2500)),
+      ])));
+    }
     if ('caches' in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map((k) => caches.delete(k)));
     }
-    if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) await Promise.race([reg.update().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
-    }
   } catch (e) { /* on recharge quand même */ }
-  location.reload();
+  // Recharge avec un paramètre anti-cache pour être sûr de récupérer la nouvelle version.
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('_v', String(Date.now()));
+    location.replace(u.toString());
+  } catch (e) { location.reload(); }
 }
 
 $('updateBtn').onclick = checkOnlineUpdate;
