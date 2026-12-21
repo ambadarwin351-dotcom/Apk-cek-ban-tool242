@@ -381,6 +381,9 @@ if ('serviceWorker' in navigator) {
 
 // ---------------- écran de lancement "WELCOME..." ----------------
 (function introSequence() {
+  // ui-i18n.js est chargé après app.js : l'intro démarre seulement quand la page est prête,
+  // sinon les textes (L('intro.steps')) seraient vides.
+  function boot() {
   const intro = $('intro');
   if (!intro) return;
   const lineEl = $('introLine');
@@ -445,10 +448,13 @@ if ('serviceWorker' in navigator) {
   intro.addEventListener('touchend', skip, { passive: true });
   window.addEventListener('keydown', skip);
   if (hintEl) later(() => { hintEl.style.opacity = '.75'; }, 700);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.4.0';
+const APP_VERSION = 'V20.4.1';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.

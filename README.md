@@ -1,4 +1,4 @@
-# dentsu_cek — V20.4.0
+# dentsu_cek — V20.4.1
 
 PWA de vérification de numéros WhatsApp, consultable **hors ligne**, en 4 langues : **français / English / العربية (RTL) / Español**.
 
