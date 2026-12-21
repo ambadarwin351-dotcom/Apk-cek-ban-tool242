@@ -10,7 +10,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.2.0';
+  const APP_VERSION = 'V20.2.1';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -44,7 +44,11 @@
   function loadState() {
     let saved = {};
     try { saved = JSON.parse(store.get(STORE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
-    return Object.assign({}, DEFAULTS, saved);
+    const st = Object.assign({}, DEFAULTS, saved);
+    // Migration : les sauvegardes d'avant la V20.2 n'avaient que `lastVideo` (1 vidéo/jour).
+    if (saved && !saved.videoDate && saved.lastVideo) { st.videoDate = saved.lastVideo; st.videoCount = 1; }
+    st.videoCount = Math.max(0, Math.min(VIDEO_DAILY_MAX, Number(st.videoCount) || 0));
+    return st;
   }
   let S = loadState();
   function save() { store.set(STORE_KEY, JSON.stringify(S)); }
@@ -141,7 +145,7 @@
   function videoLeft() {
     const d = today();
     if (S.videoDate !== d) { S.videoDate = d; S.videoCount = 0; save(); }
-    return Math.max(0, VIDEO_DAILY_MAX - (S.videoCount || 0));
+    return Math.max(0, VIDEO_DAILY_MAX - (Number(S.videoCount) || 0));
   }
 
   function renderRewards() {
@@ -190,9 +194,11 @@
       const left = videoLeft();
       if (left <= 0) {
         vbtn.disabled = true;
+        vbtn.setAttribute('aria-disabled', 'true');
         vbtn.textContent = t('video.doneBtn');
       } else {
         vbtn.disabled = false;
+        vbtn.removeAttribute('aria-disabled');
         vbtn.innerHTML = '<span class="vid-ico" aria-hidden="true">' + IC.video + '</span><span>' + esc(t('video.btn')) + ' · ' + left + '/' + VIDEO_DAILY_MAX + '</span>';
       }
     }
@@ -507,13 +513,14 @@
     if (videoWrap) videoWrap.hidden = true;
     if (videoBody) videoBody.innerHTML = '';
     videoState = null;
+    renderRewards();   // le bouton reflète toujours le compteur du jour
   }
   function grantVideoBonus() {
     if (!videoState) return;
     if (videoState.granted) { renderVideoEnded(); return; }
-    if (videoLeft() <= 0) { renderVideoEnded(); return; }
+    if (videoLeft() <= 0) { renderVideoEnded(); return; }   // 3/3 atteint : plus de pièces
     videoState.granted = true;
-    S.videoCount = (S.videoCount || 0) + 1;
+    S.videoCount = (Number(S.videoCount) || 0) + 1;
     S.videoDate = today();
     S.coins += VIDEO_REWARD;
     save();
@@ -525,7 +532,7 @@
   function renderVideoEnded() {
     const msg = videoBody ? videoBody.querySelector('#videoMsg') : null;
     const leftAfter = videoLeft();
-    if (msg) { msg.innerHTML = '<b>' + esc(leftAfter > 0 ? t('video.endedMore', { n: leftAfter }) : t('video.ended')) + '</b>'; msg.className = 'video-msg'; }
+    if (msg) { msg.innerHTML = '<b>' + esc(leftAfter > 0 ? t('video.endedMore', { n: leftAfter }) : t('video.endedDone')) + '</b>'; msg.className = 'video-msg'; }
     const btn = videoBody ? videoBody.querySelector('#videoOkBtn') : null;
     if (btn) btn.hidden = false;
     const claim = videoBody ? videoBody.querySelector('#videoClaimBtn') : null;
