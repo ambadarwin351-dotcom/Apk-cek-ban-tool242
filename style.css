@@ -2434,3 +2434,23 @@ body.light .how-step { background: #fff; border-color: rgba(15, 23, 42, .10); }
 body.light .how-title { color: #111827; }
 body.light .how-desc { color: #5b6472; }
 [dir="rtl"] .how-step { text-align: right; }
+
+/* ==========================================================================
+   V20.2.3 — Home : logo WhatsApp à la place de l'image du personnage
+   ========================================================================== */
+.hero { width: min(58%, 250px); }
+.hero img {
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  object-position: 50% 50%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+  filter: drop-shadow(0 10px 26px rgba(37, 211, 102, .38)) drop-shadow(0 0 1px rgba(37, 211, 102, .5));
+}
+body.light .hero img {
+  box-shadow: none;
+  filter: drop-shadow(0 8px 20px rgba(37, 211, 102, .32));
+}

@@ -1,4 +1,4 @@
-# dentsu_cek — V20.2.2
+# dentsu_cek — V20.2.3
 
 PWA de vérification de numéros WhatsApp avec barre du bas **HOME / REWARDS / SETTING**.
 
@@ -14,7 +14,7 @@ PWA de vérification de numéros WhatsApp avec barre du bas **HOME / REWARDS / S
 - `app.js` : vérification (`/api/check`, repli sur le domaine officiel), scan, PWA, mise à jour, intro skippable, `APP_VERSION`.
 - `ui-i18n.js` : traductions fr / en / ar / es (`window.DENTSU_I18N`).
 - `ui.js` : logique (onglets, Rewards, Setting, Login, BAN, vidéo bonus, thème, langues).
-- `sw.js` : cache `dentsu-cek-V20.2.2` (réseau d'abord).
+- `sw.js` : cache `dentsu-cek-V20.2.3` (réseau d'abord).
 - `manifest.webmanifest` : nom `dentsu_cek`.
 - `api/check.js`, `src/worker.js` : service `/api/check`.
 

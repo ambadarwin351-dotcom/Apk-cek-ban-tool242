@@ -1,4 +1,4 @@
-const CACHE = 'dentsu-cek-V20.2.2';
+const CACHE = 'dentsu-cek-V20.2.3';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './ui.js',
   './manifest.webmanifest',
   './img/hero.jpg',
+  './img/whatsapp.svg',
   './icons/icon-192-v19.png',
   './icons/icon-512-v19.png',
 ];
