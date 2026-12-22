@@ -23,6 +23,15 @@ function loadBaileys() {
   return require('@whiskeysockets/baileys');
 }
 
+// Le paquet n'exporte pas toujours `Browsers` : on retombe sur la même valeur
+// que `Browsers.ubuntu('Chrome')` (nom, version, système).
+function browserOf(B) {
+  try {
+    if (B && B.Browsers && typeof B.Browsers.ubuntu === 'function') return B.Browsers.ubuntu('Chrome');
+  } catch (e) {}
+  return ['Ubuntu', 'Chrome', '22.04.4'];
+}
+
 function codeMessage(code) {
   return '🔐 *dentsu_cek* — vérification\n\n' +
     'Ton code : *' + code + '*\n\n' +
@@ -160,7 +169,7 @@ class WhatsAppService {
   /* --------------------------- connexion ---------------------------- */
   async _connect({ pairingPhone }) {
     const B = loadBaileys();
-    const { makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, Browsers } = B;
+    const { makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion } = B;
     const logger = pino({ level: 'silent' });
 
     try { fs.mkdirSync(this.authDir, { recursive: true }); } catch (e) {}
@@ -182,7 +191,7 @@ class WhatsAppService {
       logger,
       printQRInTerminal: false,
       auth: authState,
-      browser: Browsers.ubuntu('Chrome'),
+      browser: browserOf(B),
       syncFullHistory: false,
       markOnlineOnConnect: false,
       connectTimeoutMs: 60000,
