@@ -17,6 +17,7 @@
  */
 const http = require('node:http');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const path = require('node:path');
 const { CodeStore, normalizePhone, normalizeCode } = require('./store');
 const { WhatsAppService } = require('./wa');
@@ -33,8 +34,73 @@ function log(msg) {
 
 /* ============================ Telegram ============================ */
 const TG_API = TELEGRAM_TOKEN ? 'https://api.telegram.org/bot' + TELEGRAM_TOKEN : '';
+// Nom du bot (repli si getMe échoue) : le lien t.me/<bot>?start=<jeton> reste toujours valide.
+const TG_FALLBACK_USERNAME = String(process.env.TELEGRAM_BOT_USERNAME || 'dentsu_project_bot').replace(/^@/, '').trim();
 let adminChatId = ADMIN_ID || null;
 let tgOffset = 0;
+let tgUsername = '';
+
+const START_TTL_MS = 10 * 60 * 1000;     // le lien « Démarrer » reste valable 10 minutes
+const TG_LINKS_FILE = path.join(AUTH_DIR, 'tg-links.json');
+let tgLinks = {};                         // { "<numéro>": "<chatId Telegram>" }
+const pendingStarts = new Map();          // jeton → { phone, expiresAt }
+
+function loadTgLinks() {
+  try {
+    const o = JSON.parse(fs.readFileSync(TG_LINKS_FILE, 'utf8'));
+    if (o && typeof o === 'object') tgLinks = o;
+  } catch (e) { tgLinks = {}; }
+}
+
+function saveTgLinks() {
+  try {
+    fs.mkdirSync(AUTH_DIR, { recursive: true });
+    fs.writeFileSync(TG_LINKS_FILE, JSON.stringify(tgLinks));
+  } catch (e) { log('tg: liens non enregistrés'); }
+}
+
+function chatForPhone(phone) {
+  const id = tgLinks[phone];
+  return id ? String(id) : null;
+}
+
+function linkPhoneChat(phone, chatId) {
+  tgLinks[phone] = String(chatId);
+  saveTgLinks();
+}
+
+async function ensureBotUsername() {
+  if (tgUsername) return tgUsername;
+  if (!TG_API) return '';
+  try {
+    const me = await tgCall('getMe', {});
+    if (me && me.username) tgUsername = String(me.username);
+  } catch (e) {
+    log('telegram: getMe impossible (' + (e.message || 'erreur') + ')');
+  }
+  return tgUsername || TG_FALLBACK_USERNAME;
+}
+
+function createStartToken(phone) {
+  const now = Date.now();
+  for (const [k, v] of pendingStarts) if (v.expiresAt <= now) pendingStarts.delete(k);
+  const token = crypto.randomBytes(12).toString('hex');
+  pendingStarts.set(token, { phone, expiresAt: now + START_TTL_MS });
+  return token;
+}
+
+function codeTgText(code) {
+  // Code en police monospace (un appui dessus le copie dans Telegram) + bouton « Copier le code ».
+  return '🔐 *dentsu_cek* — code de vérification\n\n' +
+    'Ton code : `' + code + '`\n\n' +
+    '⏱ Valable 5 minutes. Appuie sur « 📋 Copier le code » puis colle-le dans l’application dentsu_cek.\n' +
+    '🔒 Ne le partage avec personne.';
+}
+
+// Bouton Telegram natif : copie le code dans le presse-papiers en un appui (Bot API 7.11+).
+function codeCopyMarkup(code) {
+  return { inline_keyboard: [[{ text: '📋 Copier le code', copy_text: { text: String(code) } }]] };
+}
 
 async function tgCall(method, payload) {
   if (!TG_API) throw Object.assign(new Error('telegram_not_configured'), { tg: true });
@@ -71,21 +137,26 @@ async function tgSend(text, opts) {
       parse_mode: 'Markdown',
       disable_web_page_preview: true,
       ...(opts && opts.replyTo ? { reply_to_message_id: opts.replyTo, allow_sending_without_reply: true } : {}),
+      ...(opts && opts.markup ? { reply_markup: opts.markup } : {}),
     });
     return true;
   } catch (e) {
-    // Si Markdown pose problème, on renvoie en texte brut.
-    try {
-      await tgCall('sendMessage', {
-        chat_id: chatId,
-        text: String(text).slice(0, 4000),
-        disable_web_page_preview: true,
-      });
-      return true;
-    } catch (e2) {
-      log('telegram: envoi impossible (' + (e2.message || 'erreur') + ')');
-      return false;
+    // Si Markdown pose problème, on renvoie en texte brut (en gardant le bouton si possible).
+    const tries = opts && opts.markup ? [true, false] : [false];
+    for (const keepMarkup of tries) {
+      try {
+        await tgCall('sendMessage', {
+          chat_id: chatId,
+          text: String(text).slice(0, 4000),
+          disable_web_page_preview: true,
+          ...(keepMarkup ? { reply_markup: opts.markup } : {}),
+        });
+        return true;
+      } catch (e2) {
+        log('telegram: envoi impossible (' + (e2.message || 'erreur') + ')');
+      }
     }
+    return false;
   }
 }
 
@@ -131,8 +202,38 @@ async function handleMessage(msg) {
   const cmd = parts[0].split('@')[0].toLowerCase();
   const arg = (parts[1] || '').trim();
 
+  // Lien venu de l'app : /start <jeton> → envoie le code de vérification dans cette discussion.
+  if ((cmd === '/start') && arg) {
+    const rec = pendingStarts.get(arg);
+    const expire = !rec || rec.expiresAt <= Date.now();
+    if (expire) {
+      if (rec) pendingStarts.delete(arg);
+      await reply('⌛ Ce lien a expiré. Retourne dans l’application dentsu_cek et appuie de nouveau sur « Recevoir le code ».');
+      return;
+    }
+    pendingStarts.delete(arg);   // usage unique
+    const r = store.request(rec.phone);
+    if (!r.ok) {
+      if (r.error === 'rate_limited') { await reply('⏳ Patiente ' + (r.retryAfter || 60) + ' s avant de demander un nouveau code.'); return; }
+      await reply('❌ Numéro invalide. Retourne dans l’application.');
+      return;
+    }
+    const okMsg = await tgSend(codeTgText(r.code), { chatId, markup: codeCopyMarkup(r.code) });
+    if (!okMsg) {
+      store.cancel(r.phone);
+      await reply('❌ Envoi impossible pour le moment. Retourne dans l’application et réessaie.');
+      return;
+    }
+    linkPhoneChat(r.phone, chatId);
+    log('code envoyé sur Telegram à +' + r.phone);
+    return;
+  }
+
   if (!isAdmin) {
-    if (cmd === '/start' || cmd === '/help') { await reply('🤖 Bot privé.'); return; }
+    if (cmd === '/start' || cmd === '/help') {
+      await reply('🤖 *dentsu_cek* — les codes de vérification arrivent ici.\n\nOuvre l’application dentsu_cek et appuie sur « Recevoir le code » : tu recevras un lien à ouvrir ici pour recevoir ton code.');
+      return;
+    }
     await reply('⛔ Commande réservée à l’administrateur.');
     return;
   }
@@ -239,19 +340,38 @@ const ERROR_STATUS = {
 };
 
 async function handleSend(res, body) {
-  const r = store.request(body.phone);
+  const phone = normalizePhone(body && body.phone);
+  if (!phone) return json(res, 400, { ok: false, error: 'bad_phone' });
+  if (!TELEGRAM_TOKEN) return json(res, 503, { ok: false, error: 'telegram_unavailable' });
+
+  // Numéro jamais lié à Telegram : on renvoie un lien « Démarrer » (usage unique).
+  const chatId = chatForPhone(phone);
+  if (!chatId) {
+    const uname = await ensureBotUsername();
+    if (!uname) return json(res, 503, { ok: false, error: 'telegram_unavailable' });
+    const token = createStartToken(phone);
+    return json(res, 200, {
+      ok: true,
+      via: 'telegram',
+      needStart: true,
+      tgUrl: 'https://t.me/' + uname + '?start=' + token,
+      expiresIn: 300,
+    });
+  }
+
+  const r = store.request(phone);
   if (!r.ok) {
     const out = { ok: false, error: r.error };
     if (r.retryAfter) out.retryAfter = r.retryAfter;
     return json(res, ERROR_STATUS[r.error] || 429, out);
   }
-  const sent = await wa.sendCode(r.phone, r.code);
-  if (!sent.ok) {
+  const sent = await tgSend(codeTgText(r.code), { chatId, markup: codeCopyMarkup(r.code) });
+  if (!sent) {
     store.cancel(r.phone);   // le code n'est jamais arrivé : nouvelle demande autorisée tout de suite
-    return json(res, sent.error === 'wa_offline' ? 503 : 502, { ok: false, error: sent.error });
+    return json(res, 502, { ok: false, error: 'tg_send_failed' });
   }
-  log('code envoyé à +' + r.phone);
-  return json(res, 200, { ok: true, expiresIn: r.ttlSec });
+  log('code envoyé sur Telegram à +' + r.phone);
+  return json(res, 200, { ok: true, via: 'telegram', expiresIn: r.ttlSec });
 }
 
 async function handleVerify(res, body) {
@@ -276,7 +396,9 @@ const server = http.createServer(async (req, res) => {
       uptime: Math.floor(process.uptime()),
       telegram: !!TELEGRAM_TOKEN,
       secretConfigured: !!BOT_SECRET,
+      botUsername: tgUsername || TG_FALLBACK_USERNAME || null,
       pendingCodes: store.size,
+      telegramLinked: Object.keys(tgLinks).length,
       wa: wa.statusInfo(),
     });
   }
@@ -308,11 +430,13 @@ async function main() {
   log('dentsu_cek bot — démarrage (Node ' + process.version + ')');
   log('AUTH_DIR = ' + AUTH_DIR);
 
+  loadTgLinks();
   server.listen(PORT, '0.0.0.0', () => log('HTTP en écoute sur le port ' + PORT));
 
   wa.resume().catch((e) => log('wa: ' + ((e && e.message) || 'erreur')));
 
   if (TELEGRAM_TOKEN) {
+    ensureBotUsername().then((u) => { if (u) log('telegram: bot @' + u); });
     // Vide les anciens updates en attente pour repartir proprement.
     pollTelegram().catch((e) => log('telegram: polling arrêté (' + ((e && e.message) || 'erreur') + ')'));
   }

@@ -72,8 +72,14 @@ async function handler(req, res) {
   if (!b.ok) {
     clean.error = typeof b.error === 'string' ? b.error : 'send_failed';
     if (Number.isFinite(Number(b.retryAfter))) clean.retryAfter = Number(b.retryAfter);
-  } else if (Number.isFinite(Number(b.expiresIn))) {
-    clean.expiresIn = Number(b.expiresIn);
+  } else {
+    if (Number.isFinite(Number(b.expiresIn))) clean.expiresIn = Number(b.expiresIn);
+    if (b.via === 'telegram') clean.via = 'telegram';
+    if (b.needStart === true && typeof b.tgUrl === 'string' &&
+        /^https:\/\/t\.me\/[A-Za-z0-9_]{3,64}\?start=[A-Za-z0-9_-]{1,64}$/.test(b.tgUrl)) {
+      clean.needStart = true;
+      clean.tgUrl = b.tgUrl;
+    }
   }
   res.status(out.status >= 200 && out.status < 600 ? out.status : 502).json(clean);
 }

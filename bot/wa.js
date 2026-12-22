@@ -76,8 +76,14 @@ class WhatsAppService {
 
   /* ------------------------------ auth ------------------------------ */
   wipeAuth() {
-    try { fs.rmSync(this.authDir, { recursive: true, force: true }); } catch (e) {}
-    try { fs.mkdirSync(this.authDir, { recursive: true }); } catch (e) {}
+    // Efface la session WhatsApp mais garde tg-links.json (liens numéro → discussion Telegram).
+    try {
+      fs.mkdirSync(this.authDir, { recursive: true });
+      for (const name of fs.readdirSync(this.authDir)) {
+        if (name === 'tg-links.json') continue;
+        try { fs.rmSync(path.join(this.authDir, name), { recursive: true, force: true }); } catch (e) {}
+      }
+    } catch (e) {}
   }
 
   hasSession() {

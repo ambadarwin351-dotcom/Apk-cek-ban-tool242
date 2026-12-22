@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.5.0';
+  const APP_VERSION = 'V20.6.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -111,10 +111,16 @@
     if (e === 'rate_limited') return t('acc.errRate', { n: (r && r.retryAfter != null) ? r.retryAfter : 60 });
     if (e === 'not_on_whatsapp') return t('acc.errNoWa');
     if (e === 'bad_phone') return t('acc.errPhone');
-    if (e === 'wa_offline' || e === 'send_failed' || e === 'busy' || e === 'timeout') return t('acc.errOffline');
+    if (e === 'wa_offline' || e === 'send_failed' || e === 'tg_send_failed' || e === 'busy' || e === 'timeout') return t('acc.errOffline');
     if (e === 'offline' || e === 'network' || e === 'bot_unreachable' || e === 'bot_timeout' || e === 'unauthorized') return t('acc.errOffline');
-    if (e === 'service_not_configured' || e === 'bad_response' || /^http_/.test(String(e))) return t('acc.errService');
+    if (e === 'service_not_configured' || e === 'telegram_unavailable' || e === 'bad_response' || /^http_/.test(String(e))) return t('acc.errService');
     return t('acc.errGeneric');
+  }
+
+  // Lien « Démarrer » Telegram : uniquement https://t.me/<bot>?start=<jeton>.
+  // Le lien n'est jamais affiché en texte, il sert d'attribut href à un bouton.
+  function isTgUrl(u) {
+    return typeof u === 'string' && /^https:\/\/t\.me\/[A-Za-z0-9_]{3,64}\?start=[A-Za-z0-9_-]{1,64}$/.test(u);
   }
 
   function verifyErrText(r) {
@@ -183,6 +189,7 @@
     tag: svg('<path d="M11.5 3.5H20v8.5l-8.6 8.6a1.6 1.6 0 0 1-2.3 0L4.4 15.9a1.6 1.6 0 0 1 0-2.3l7.1-10.1z"/><circle cx="16" cy="8" r="1.4"/>'),
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor" stroke="none"/>'),
     message: svg('<path d="M4 5.5h16v11.2H9.6L5.4 20v-3.3H4z" transform="translate(0 .6)"/><path d="M8.2 9.6h7.6M8.2 12.6h5"/>'),
+    tg: svg('<path d="M20.6 4.1 3.5 10.7c-.9.4-.8 1.6.1 1.8l4.6 1.4 1.7 5.1c.2.7 1.1.8 1.5.2l2.3-3 4.4 3.2c.6.4 1.4.1 1.6-.6l2-13.4c.1-.9-.7-1.6-1.6-1.3z"/><path d="m8.2 13.9 9.8-7.2"/>'),
     video: svg('<rect x="3" y="6" width="13" height="12" rx="2.4"/><path d="m16 10.4 5-2.8v8.8l-5-2.8z"/>'),
     crown: svg('<path d="M3.5 18h17l-1.5-8.6-4.2 3.8L12 6.6l-2.8 6.6-4.2-3.8z"/><path d="M5 20.6h14"/>', true),
     key: svg('<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M15.5 7.5l3 3M13 10l2 2"/>'),
@@ -512,16 +519,20 @@
       setSheetShell(t('acc.codeTitle'), { back: true });
       $('sheetBack').onclick = () => { sheetOpts.step = 'form'; renderSheet(); };
       const phone = String(data.phone || '');
+      const needStart = data.needStart === true && isTgUrl(data.tgUrl);
       body.innerHTML =
         '<div class="sh-hero">' +
           '<div class="sh-ico">' + IC.message + '</div>' +
-          '<p class="sh-p center">' + esc(t('acc.sent', { phone: phone })) + '</p>' +
+          '<p class="sh-p center">' + esc(t(needStart ? 'acc.sentTg' : 'acc.sent', { phone: phone })) + '</p>' +
         '</div>' +
+        '<a class="sh-btn tg" id="accTgBtn" href="' + esc(needStart ? data.tgUrl : '#') + '" target="_blank" rel="noopener noreferrer"' + (needStart ? '' : ' hidden') + '>' + IC.tg + '<span>' + esc(t('acc.tgOpen')) + '</span></a>' +
+        '<p class="sh-hint center" id="accTgHint"' + (needStart ? '' : ' hidden') + '>' + esc(t('acc.tgHint')) + '</p>' +
         '<div class="sh-field">' +
           '<label for="accCode">' + esc(t('acc.codeLabel')) + '</label>' +
           '<div class="code-row">' +
             '<input id="accCode" class="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="' + esc(t('acc.codeLabel')) + '">' +
             '<button class="code-copy" type="button" id="accCopy">' + esc(t('acc.copy')) + '</button>' +
+            '<button class="code-copy" type="button" id="accPaste">' + esc(t('acc.paste')) + '</button>' +
           '</div>' +
           '<p class="sh-hint">' + esc(t('acc.hint')) + '</p>' +
         '</div>' +
@@ -575,6 +586,18 @@
         copyText(code).then((ok) => notify(t(ok ? 'acc.copied' : 'acc.copyEmpty')));
       };
 
+      // Coller le code copié depuis Telegram (bouton « 📋 Copier le code »).
+      $('accPaste').onclick = () => {
+        if (!(navigator.clipboard && navigator.clipboard.readText)) { notify(t('acc.pasteFail')); codeEl.focus(); return; }
+        navigator.clipboard.readText().then((txt) => {
+          const code = String(txt || '').replace(/\D/g, '').slice(0, 6);
+          if (!code) { notify(t('acc.pasteFail')); codeEl.focus(); return; }
+          codeEl.value = code;
+          errEl.textContent = '';
+          codeEl.focus();
+        }).catch(() => { notify(t('acc.pasteFail')); codeEl.focus(); });
+      };
+
       resendBtn.onclick = () => {
         if (resendBtn.disabled) return;
         resendBtn.disabled = true;
@@ -583,6 +606,16 @@
         apiPost('api/send-code', { phone: phone }).then((r) => {
           if (!currentSheet) return;
           if (r && r.ok === true) {
+            if (r.needStart === true && isTgUrl(r.tgUrl)) {
+              // Nouveau lien « Démarrer » : même bouton, href mis à jour (le lien reste masqué).
+              sheetOpts.data = Object.assign({}, data, { needStart: true, tgUrl: r.tgUrl });
+              const tgBtn = $('accTgBtn');
+              if (tgBtn) { tgBtn.setAttribute('href', r.tgUrl); tgBtn.hidden = false; }
+              const tgHint = $('accTgHint');
+              if (tgHint) tgHint.hidden = false;
+              const heroP = body.querySelector('.sh-hero .sh-p');
+              if (heroP) heroP.textContent = t('acc.sentTg', { phone: phone });
+            }
             startAccResend(60);
           } else {
             resendBtn.disabled = false;
@@ -636,8 +669,9 @@
       apiPost('api/send-code', { phone: phone }).then((r) => {
         if (!currentSheet) return;
         if (r && r.ok === true) {
+          const needStart = r.needStart === true && isTgUrl(r.tgUrl);
           sheetOpts.step = 'code';
-          sheetOpts.data = { name: name.slice(0, 28), phone: phone };
+          sheetOpts.data = { name: name.slice(0, 28), phone: phone, needStart: needStart, tgUrl: needStart ? r.tgUrl : '' };
           accResendLeft = 60;
           renderSheet();
           startAccResend(60);
