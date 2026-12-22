@@ -16,6 +16,7 @@ const MIN_SEND_GAP_MS = 1800;        // délai mini entre deux envois (anti-spam
 const MAX_SENDS_PER_HOUR = 20;       // plafond horaire global (le bot n'est pas un bulk sender)
 const PAIRING_ABANDON_MS = 3 * 60 * 1000;
 const PAIRING_WATCHDOG_MS = 45 * 1000;
+const PAIRING_FINALIZE_MS = 45 * 1000;   // après acceptation du code (515) : temps pour finaliser
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -167,7 +168,7 @@ class WhatsAppService {
   }
 
   /* --------------------------- connexion ---------------------------- */
-  async _connect({ pairingPhone }) {
+  async _connect({ pairingPhone, reusePairing }) {
     const B = loadBaileys();
     const { makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion } = B;
     const logger = pino({ level: 'silent' });
@@ -202,8 +203,19 @@ class WhatsAppService {
     this.status = pairingPhone ? 'pairing' : 'connecting';
 
     if (pairingPhone) {
-      const pairing = { phone: pairingPhone, code: null, startedAt: Date.now(), timers: [], requested: false, done: false };
-      this.pairing = pairing;
+      // reusePairing : le code a déjà été accepté sur le téléphone (fermeture 515), on rouvre
+      // simplement la connexion pour finaliser sans redemander de code.
+      const reuse = !!(reusePairing && this.pairing && this.pairing.phone === pairingPhone);
+      let pairing;
+      if (reuse) {
+        pairing = this.pairing;
+        this._clearPairingTimers();
+        pairing.timers = [];
+        pairing.requested = true;
+      } else {
+        pairing = { phone: pairingPhone, code: null, startedAt: Date.now(), timers: [], requested: false, done: false };
+        this.pairing = pairing;
+      }
 
       // Abandon automatique : si le téléphone n'est pas lié au bout de 3 minutes, on ferme.
       pairing.timers.push(setTimeout(() => {
@@ -213,13 +225,23 @@ class WhatsAppService {
         this.notify('⌛ Jumelage abandonné (3 min sans confirmation). Relance /reqpair ' + pairingPhone + '.');
       }, PAIRING_ABANDON_MS));
 
-      // Sans signal QR de WhatsApp, inutile d'insister.
-      pairing.timers.push(setTimeout(() => {
-        if (this.pairing !== pairing || pairing.done || pairing.requested) return;
-        this._log('WhatsApp n’a pas démarré le jumelage à temps');
-        this.cancelPairing('WhatsApp muet');
-        this.notify('⚠️ WhatsApp n’a pas répondu à temps. Vérifie la connexion Railway puis relance /reqpair ' + pairingPhone + '.');
-      }, PAIRING_WATCHDOG_MS));
+      if (reuse) {
+        // Code accepté : on laisse à WhatsApp le temps de finaliser l’ouverture.
+        pairing.timers.push(setTimeout(() => {
+          if (this.pairing !== pairing || pairing.done) return;
+          this._log('jumelage non finalisé après acceptation du code');
+          this.cancelPairing('non finalisé');
+          this.notify('⚠️ WhatsApp n’a pas finalisé le jumelage. Relance /reqpair ' + pairingPhone + '.');
+        }, PAIRING_FINALIZE_MS));
+      } else {
+        // Sans signal QR de WhatsApp, inutile d'insister.
+        pairing.timers.push(setTimeout(() => {
+          if (this.pairing !== pairing || pairing.done || pairing.requested) return;
+          this._log('WhatsApp n’a pas démarré le jumelage à temps');
+          this.cancelPairing('WhatsApp muet');
+          this.notify('⚠️ WhatsApp n’a pas répondu à temps. Vérifie la connexion Railway puis relance /reqpair ' + pairingPhone + '.');
+        }, PAIRING_WATCHDOG_MS));
+      }
     }
 
     sock.ev.on('creds.update', () => {
@@ -309,8 +331,34 @@ class WhatsAppService {
     this.status = 'disconnected';
 
     if (this.pairing) {
-      // Le socket est tombé pendant le jumelage.
       const p = this.pairing;
+
+      // Code 515 (restartRequired) ou 428 (connectionClosed) : WhatsApp a accepté le code saisi
+      // sur le téléphone et demande de rouvrir la connexion avec les identifiants enregistrés.
+      // Ce n'est pas un échec : on reconnecte pour finaliser (sans effacer la session).
+      if ((statusCode === 515 || statusCode === 428) && this.hasSession()) {
+        this._clearPairingTimers();
+        this._clearReconnect();
+        this.reconnectAttempts = 0;
+        this.status = 'pairing';
+        this._log('code accepté par WhatsApp (fermeture ' + statusCode + ') — reconnexion pour finaliser le jumelage');
+        this.reconnectTimer = setTimeout(async () => {
+          this.reconnectTimer = null;
+          if (this.manualStop || this.sock || this.pairing !== p) return;
+          try {
+            await this._connect({ pairingPhone: p.phone, reusePairing: true });
+          } catch (e) {
+            this._log('finalisation du jumelage impossible : ' + (e && e.message ? e.message : 'erreur'));
+            if (this.pairing === p) {
+              this.cancelPairing('finalisation impossible');
+              this.notify('❌ Jumelage non finalisé. Relance /reqpair ' + p.phone + '.');
+            }
+          }
+        }, 1500);
+        return;
+      }
+
+      // Le socket est tombé pendant le jumelage (vrai échec).
       this._clearPairingTimers();
       this.pairing = null;
       this._log('connexion fermée pendant le jumelage (code ' + (statusCode || '?') + ')');
