@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.4.1';
+  const APP_VERSION = 'V20.5.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -22,6 +22,10 @@
 
   const CHECKIN_REWARDS = [20, 25, 30, 35, 45, 60, 100];
   const BAN_PRICE = 500;
+  const BAN_PACK = 3;                  // bannissements par recharge de 500 pièces
+  const ALVA_CODE = 'alvam888';        // code de sécurité : « dev app piece » + méthode premium BAN
+  const DEV_PIECE_CODE = ALVA_CODE;
+  const DEV_PIECE_GAIN = 500;          // pièces ajoutées à chaque clic sur « get piece »
   const DEV_WHATSAPP = 'https://wa.me/242053323191';
   const DEV_CHANNEL = 'https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g';
   const SHARE_URL = 'https://dentsu-cek-ban.vercel.app/';
@@ -37,7 +41,8 @@
   const STORE_KEY = 'dentsu_cek_v20';
   const DEFAULTS = {
     coins: 0, streak: 0, lastCheckin: '', videoDate: '', videoCount: 0,
-    lang: 'fr', theme: 'dark', notif: false, user: null, banUnlocked: false,
+    lang: 'fr', theme: 'dark', notif: false, user: null,
+    langChosen: false, banCredits: 0,
   };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -50,9 +55,14 @@
     // Migration : les sauvegardes d'avant la V20.2 n'avaient que `lastVideo` (1 vidéo/jour).
     if (saved && !saved.videoDate && saved.lastVideo) { st.videoDate = saved.lastVideo; st.videoCount = 1; }
     st.videoCount = Math.max(0, Math.min(VIDEO_DAILY_MAX, Number(st.videoCount) || 0));
+    // V20.5.0 : crédits de bannissement (0 à 3) et écran de langue déjà vu ou non.
+    st.langChosen = st.langChosen === true;
+    st.banCredits = Math.max(0, Math.min(BAN_PACK, Math.floor(Number(st.banCredits) || 0)));
     return st;
   }
   let S = loadState();
+  // « dev app piece » : déverrouillé pour la session seulement (jamais enregistré).
+  let devUnlocked = false;
   function save() { store.set(STORE_KEY, JSON.stringify(S)); }
 
   /* ===================== Dates ===================== */
@@ -75,6 +85,80 @@
   }
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ===================== Compte vérifié (code par WhatsApp) =====================
+   * Le code à 6 chiffres est créé et contrôlé côté serveur (routes Vercel
+   * /api/send-code et /api/verify-code → bot Railway). L'app ne reçoit jamais
+   * le code, elle envoie seulement celui que l'utilisateur a saisi. */
+  function isVerified() {
+    return !!(S.user && S.user.verified === true && S.user.phone);
+  }
+
+  // POST JSON vers une route locale de l'app ; ne lève jamais d'erreur.
+  function apiPost(path, payload) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+    }).then((res) => res.json().catch(() => null).then((data) => {
+      if (data && typeof data === 'object') return data;
+      return { ok: false, error: res.ok ? 'bad_response' : ('http_' + res.status) };
+    })).catch(() => ({ ok: false, error: 'network' }));
+  }
+
+  function sendErrText(r) {
+    const e = r && r.error;
+    if (e === 'rate_limited') return t('acc.errRate', { n: (r && r.retryAfter != null) ? r.retryAfter : 60 });
+    if (e === 'not_on_whatsapp') return t('acc.errNoWa');
+    if (e === 'bad_phone') return t('acc.errPhone');
+    if (e === 'wa_offline' || e === 'send_failed' || e === 'busy' || e === 'timeout') return t('acc.errOffline');
+    if (e === 'offline' || e === 'network' || e === 'bot_unreachable' || e === 'bot_timeout' || e === 'unauthorized') return t('acc.errOffline');
+    if (e === 'service_not_configured' || e === 'bad_response' || /^http_/.test(String(e))) return t('acc.errService');
+    return t('acc.errGeneric');
+  }
+
+  function verifyErrText(r) {
+    const e = r && r.error;
+    if (e === 'bad_code') return t('acc.errBadCode', { n: r.attemptsLeft != null ? r.attemptsLeft : 0 });
+    if (e === 'too_many_attempts') return t('acc.errTooMany');
+    if (e === 'expired') return t('acc.errExpired');
+    if (e === 'no_code') return t('acc.errNoCode');
+    if (e === 'bad_code_format') return t('acc.errFormat');
+    if (e === 'bad_phone') return t('acc.errPhone');
+    if (e === 'offline' || e === 'network' || e === 'bot_unreachable' || e === 'bot_timeout' || e === 'timeout') return t('acc.errOffline');
+    if (e === 'service_not_configured' || e === 'bad_response' || /^http_/.test(String(e))) return t('acc.errService');
+    return t('acc.errGeneric');
+  }
+
+  // Toute action sensible passe par ici : sans compte vérifié, on ouvre la création de compte.
+  function requireAccount() {
+    if (isVerified()) return true;
+    notify(t('acc.needToast'));
+    openSheet('login', { back: false });
+    return false;
+  }
+
+  // Copie un texte dans le presse-papiers (avec repli pour les navigateurs sans Clipboard API).
+  function copyText(text) {
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) { return false; }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallback());
+    }
+    return Promise.resolve(fallback());
+  }
 
   /* ===================== Icônes (SVG monochromes) ===================== */
   const svg = (inner, fill) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="' + (fill ? 'currentColor' : 'none') +
@@ -101,6 +185,9 @@
     message: svg('<path d="M4 5.5h16v11.2H9.6L5.4 20v-3.3H4z" transform="translate(0 .6)"/><path d="M8.2 9.6h7.6M8.2 12.6h5"/>'),
     video: svg('<rect x="3" y="6" width="13" height="12" rx="2.4"/><path d="m16 10.4 5-2.8v8.8l-5-2.8z"/>'),
     crown: svg('<path d="M3.5 18h17l-1.5-8.6-4.2 3.8L12 6.6l-2.8 6.6-4.2-3.8z"/><path d="M5 20.6h14"/>', true),
+    key: svg('<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M15.5 7.5l3 3M13 10l2 2"/>'),
+    doc: svg('<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M10 12h4.5M10 15.5h4.5"/>'),
+    heart: svg('<path d="M12 20s-7.2-4.4-7.2-9.6A4.2 4.2 0 0 1 12 7.7a4.2 4.2 0 0 1 7.2 2.7C19.2 15.6 12 20 12 20z"/>'),
     wa: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.8l5.2-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.1.8.8-3-.2-.3a8 8 0 1 1 7.1 3.9zm4.4-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.6-1.2.1-.2 0-.3 0-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.2.2-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.7 3.1.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.2-.2-.5-.3z"/></svg>',
   };
 
@@ -208,16 +295,32 @@
     const foot = $('earnFoot');
     if (foot) foot.textContent = t('rw.foot');
 
-    renderBanBadge();
+    updateTabAccess();
+  }
+
+  // L'onglet BAN WHATS est toujours visible. La page n'est accessible qu'avec un compte
+  // vérifié ; le bouton BANNIR refuse ensuite tant qu'il n'y a ni crédit ni 500 pièces.
+  function banUsable() {
+    return S.banCredits > 0;
   }
 
   function renderBanBadge() {
     const b = $('banWaBadge');
-    if (!b) return;
-    b.textContent = S.banUnlocked ? t('ban.badgeDone') : (BAN_PRICE + ' 🪙');
+    if (b) b.textContent = S.banCredits > 0 ? t('banx.leftN', { n: S.banCredits }) : (BAN_PRICE + ' 🪙');
+    const leftCount = $('banLeftCount');
+    if (leftCount) leftCount.textContent = t('banx.leftN', { n: S.banCredits });
+    const lockNote = $('banLockNote');
+    if (lockNote) lockNote.hidden = banUsable();
+  }
+
+  function updateTabAccess() {
+    const tab = document.querySelector('#tabbar .tab[data-tab="ban"]');
+    if (tab) tab.hidden = false;
+    renderBanBadge();
   }
 
   function claimDaily() {
+    if (!requireAccount()) return;
     if (S.lastCheckin === today()) return;
     const nStreak = effStreak() + 1;
     const day = ((nStreak - 1) % 7) + 1;
@@ -237,6 +340,8 @@
 
   function showTab(name, opts) {
     if (!PAGES[name]) name = 'home';
+    // L'onglet BAN est visible, mais la page demande d'abord un compte vérifié.
+    if (name === 'ban' && !isVerified()) { requireAccount(); return; }
     currentTab = name;
     Object.keys(PAGES).forEach((k) => {
       const p = $(PAGES[k]);
@@ -253,7 +358,7 @@
     document.body.classList.toggle('tab-settings', name === 'settings');
     if (name === 'ban') paintBanReady();
     if (name === 'rewards') renderRewards();
-    if (name === 'settings') renderBanBadge();
+    updateTabAccess();
     if (!opts || !opts.keepScroll) {
       try { window.scrollTo(0, 0); } catch (e) {}
     }
@@ -287,6 +392,9 @@
     if (sheetOpts.init) sheetOpts.init();
     setSheetShell('', sheetOpts);
     $('sheetBody').innerHTML = '';
+    // Le bouton retour referme la feuille par défaut ; une étape peut le réaffecter après.
+    const sb = $('sheetBack');
+    if (sb) sb.onclick = () => closeSheet();
     renderSheet();
     $('sheet').hidden = false;
   }
@@ -311,18 +419,50 @@
 
   function sheetBody() { return $('sheetBody'); }
 
-  /* ===================== Login ===================== */
+  /* ===================== Login / compte vérifié ===================== */
+  let accTimer = null;
+  let accResendLeft = 0;
+
+  function stopAccTimer() {
+    if (accTimer) { clearInterval(accTimer); accTimer = null; }
+  }
+
+  // Bouton « Renvoyer le code » : grisé avec compte à rebours (1 demande par minute côté serveur).
+  function paintAccResend() {
+    const btn = $('accResend');
+    if (!btn) return;
+    if (accResendLeft > 0) {
+      btn.disabled = true;
+      btn.textContent = t('acc.resendIn', { s: accResendLeft });
+    } else {
+      btn.disabled = false;
+      btn.textContent = t('acc.resend');
+    }
+  }
+
+  function startAccResend(sec) {
+    stopAccTimer();
+    accResendLeft = Math.max(0, Math.round(sec == null ? 60 : sec));
+    paintAccResend();
+    if (accResendLeft <= 0) return;
+    accTimer = setInterval(() => {
+      accResendLeft = Math.max(0, accResendLeft - 1);
+      paintAccResend();
+      if (accResendLeft <= 0) stopAccTimer();
+    }, 1000);
+  }
+
   function paintLoginButton() {
     const btn = $('loginBtn');
     if (!btn) return;
     const label = $('loginLabel');
     const ico = btn.querySelector('.login-ico');
-    if (S.user && S.user.name) {
+    if (isVerified()) {
       btn.classList.add('on');
       const initial = S.user.name.trim().charAt(0).toUpperCase() || '?';
       if (ico) ico.innerHTML = '<span class="avatar">' + esc(initial) + '</span>';
       if (label) label.textContent = S.user.name;
-      btn.setAttribute('aria-label', t('login.accountTitle') + ' — ' + S.user.name);
+      btn.setAttribute('aria-label', t('acc.title') + ' — ' + S.user.name);
     } else {
       btn.classList.remove('on');
       if (ico) ico.innerHTML = IC.user;
@@ -331,131 +471,230 @@
     }
   }
 
-  function renderLogin() {
-    paintLoginButton();
-    if (currentSheet === 'login') renderSheet();
-  }
-
   SHEETS.login = function () {
-    setSheetShell(t('login.title'), sheetOpts);
+    const step = sheetOpts.step === 'code' ? 'code' : 'form';
+    const data = sheetOpts.data || {};
     const body = sheetBody();
-    const u = S.user;
-    if (u && u.name) {
-      const initial = u.name.trim().charAt(0).toUpperCase() || '?';
+
+    // ---- Compte vérifié : vue « Mon compte » ----
+    if (isVerified()) {
+      setSheetShell(t('acc.title'), sheetOpts);
+      const u = S.user;
       body.innerHTML =
         '<div class="sh-hero">' +
+          '<span class="acc-step-tag">' + esc(t('acc.verifiedTag')) + '</span>' +
           '<div class="sh-ico">' + IC.user + '</div>' +
           '<p class="sh-title">' + esc(t('login.hello', { name: u.name })) + '</p>' +
+          '<p class="sh-p center">' + esc(t('acc.verifiedSub')) + '</p>' +
         '</div>' +
         '<dl class="sh-kv">' +
-          '<dt>' + esc(t('login.name')) + '</dt><dd>' + esc(u.name) + '</dd>' +
-          '<dt>' + esc(t('login.phone')) + '</dt><dd dir="ltr">+' + esc(u.phone) + '</dd>' +
+          '<dt>' + esc(t('acc.name')) + '</dt><dd>' + esc(u.name) + '</dd>' +
+          '<dt>' + esc(t('acc.phone')) + '</dt><dd dir="ltr">+' + esc(u.phone) + '</dd>' +
         '</dl>' +
-        '<p class="sh-note">' + esc(t('login.local')) + '</p>' +
+        '<p class="sh-note">' + esc(t('acc.localNote')) + '</p>' +
         '<button class="sh-btn ghost" type="button" id="logoutBtn">' + esc(t('login.logout')) + '</button>' +
         '<button class="sh-btn" type="button" id="loginOkBtn">' + esc(t('login.close')) + '</button>';
       $('logoutBtn').onclick = () => {
         S.user = null;
         save();
         paintLoginButton();
+        updateTabAccess();
         notify(t('login.loggedOut'));
         closeSheet();
+        if (currentTab === 'ban') showTab('home');
       };
       $('loginOkBtn').onclick = () => closeSheet();
       return;
     }
+
+    // ---- Étape 2 : saisie du code à 6 chiffres ----
+    if (step === 'code') {
+      setSheetShell(t('acc.codeTitle'), { back: true });
+      $('sheetBack').onclick = () => { sheetOpts.step = 'form'; renderSheet(); };
+      const phone = String(data.phone || '');
+      body.innerHTML =
+        '<div class="sh-hero">' +
+          '<div class="sh-ico">' + IC.message + '</div>' +
+          '<p class="sh-p center">' + esc(t('acc.sent', { phone: phone })) + '</p>' +
+        '</div>' +
+        '<div class="sh-field">' +
+          '<label for="accCode">' + esc(t('acc.codeLabel')) + '</label>' +
+          '<div class="code-row">' +
+            '<input id="accCode" class="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="' + esc(t('acc.codeLabel')) + '">' +
+            '<button class="code-copy" type="button" id="accCopy">' + esc(t('acc.copy')) + '</button>' +
+          '</div>' +
+          '<p class="sh-hint">' + esc(t('acc.hint')) + '</p>' +
+        '</div>' +
+        '<p class="sh-err" id="accErr" role="alert"></p>' +
+        '<button class="sh-btn" type="button" id="accVerify">' + esc(t('acc.verify')) + '</button>' +
+        '<button class="sh-btn ghost" type="button" id="accResend">' + esc(t('acc.resend')) + '</button>' +
+        '<button class="sh-btn ghost" type="button" id="accBack">' + esc(t('acc.back')) + '</button>';
+      const codeEl = $('accCode');
+      const errEl = $('accErr');
+      const verifyBtn = $('accVerify');
+      const resendBtn = $('accResend');
+
+      codeEl.addEventListener('input', () => {
+        codeEl.value = codeEl.value.replace(/\D/g, '').slice(0, 6);
+        if (errEl.textContent) errEl.textContent = '';
+      });
+
+      const doVerify = () => {
+        if (verifyBtn.disabled) return;
+        const code = codeEl.value.replace(/\D/g, '');
+        if (code.length !== 6) { errEl.textContent = t('acc.errFormat'); codeEl.focus(); return; }
+        errEl.textContent = '';
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = t('acc.verifying');
+        apiPost('api/verify-code', { phone: phone, code: code }).then((r) => {
+          if (r && r.ok === true) {
+            stopAccTimer();
+            accResendLeft = 0;
+            S.user = { name: String(data.name || '').slice(0, 28), phone: phone, verified: true, verifiedAt: Date.now() };
+            save();
+            paintLoginButton();
+            updateTabAccess();
+            renderRewards();
+            notify(t('acc.welcome', { name: S.user.name }));
+            closeSheet();
+            return;
+          }
+          if (!currentSheet) return;
+          verifyBtn.disabled = false;
+          verifyBtn.textContent = t('acc.verify');
+          errEl.textContent = verifyErrText(r);
+          codeEl.focus();
+        });
+      };
+      verifyBtn.onclick = doVerify;
+      codeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doVerify(); } });
+
+      $('accCopy').onclick = () => {
+        const code = codeEl.value.replace(/\D/g, '');
+        if (!code) { notify(t('acc.copyEmpty')); codeEl.focus(); return; }
+        copyText(code).then((ok) => notify(t(ok ? 'acc.copied' : 'acc.copyEmpty')));
+      };
+
+      resendBtn.onclick = () => {
+        if (resendBtn.disabled) return;
+        resendBtn.disabled = true;
+        resendBtn.textContent = t('acc.sending');
+        errEl.textContent = '';
+        apiPost('api/send-code', { phone: phone }).then((r) => {
+          if (!currentSheet) return;
+          if (r && r.ok === true) {
+            startAccResend(60);
+          } else {
+            resendBtn.disabled = false;
+            resendBtn.textContent = t('acc.resend');
+            errEl.textContent = sendErrText(r);
+          }
+        });
+      };
+
+      $('accBack').onclick = () => { sheetOpts.step = 'form'; renderSheet(); };
+
+      // Le compte à rebours continue même si la feuille est re-rendue (changement de langue).
+      sheetCleanup = stopAccTimer;
+      if (accResendLeft > 0) paintAccResend();
+      setTimeout(() => { try { codeEl.focus(); } catch (e) {} }, 80);
+      return;
+    }
+
+    // ---- Étape 1 : nom + numéro WhatsApp ----
+    setSheetShell(t('acc.needTitle'), sheetOpts);
+    const u = S.user || {};
     body.innerHTML =
       '<div class="sh-hero">' +
         '<div class="sh-ico">' + IC.user + '</div>' +
-        '<p class="sh-p center">' + esc(t('login.local')) + '</p>' +
+        '<p class="sh-p center">' + esc(t('acc.sub')) + '</p>' +
       '</div>' +
       '<div class="sh-field">' +
-        '<label for="loginName">' + esc(t('login.name')) + '</label>' +
-        '<input id="loginName" type="text" autocomplete="name" maxlength="28" placeholder="' + esc(t('login.namePh')) + '" value="' + esc((u && u.name) || '') + '">' +
+        '<label for="accName">' + esc(t('acc.name')) + '</label>' +
+        '<input id="accName" type="text" autocomplete="name" maxlength="28" placeholder="' + esc(t('acc.namePh')) + '" value="' + esc(data.name || u.name || '') + '">' +
       '</div>' +
       '<div class="sh-field">' +
-        '<label for="loginPhone">' + esc(t('login.phone')) + '</label>' +
-        '<input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22" placeholder="' + esc(t('login.phonePh')) + '" value="' + esc((u && u.phone) || '') + '">' +
+        '<label for="accPhone">' + esc(t('acc.phone')) + '</label>' +
+        '<input id="accPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22" dir="ltr" placeholder="' + esc(t('acc.phonePh')) + '" value="' + esc(data.phone || u.phone || '') + '">' +
       '</div>' +
-      '<p class="sh-err" id="loginErr" role="alert"></p>' +
-      '<button class="sh-btn" type="button" id="loginGo">' + esc(t('login.go')) + '</button>';
-    const nameEl = $('loginName');
-    const phoneEl = $('loginPhone');
-    const errEl = $('loginErr');
+      '<p class="sh-err" id="accErr" role="alert"></p>' +
+      '<button class="sh-btn" type="button" id="accSend">' + esc(t('acc.send')) + '</button>';
+    const nameEl = $('accName');
+    const phoneEl = $('accPhone');
+    const errEl = $('accErr');
+    const sendBtn = $('accSend');
     phoneEl.addEventListener('input', () => { phoneEl.value = phoneEl.value.replace(/[^\d\s+]/g, ''); });
-    $('loginGo').onclick = () => {
+    const doSend = () => {
+      if (sendBtn.disabled) return;
       const name = nameEl.value.trim().replace(/\s+/g, ' ');
-      const digits = phoneEl.value.replace(/\D/g, '');
-      if (name.length < 2) { errEl.textContent = t('login.errName'); nameEl.focus(); return; }
-      if (digits.length < 6 || digits.length > 15) { errEl.textContent = t('login.errPhone'); phoneEl.focus(); return; }
-      const first = !S.user;
-      S.user = { name: name.slice(0, 28), phone: digits };
-      save();
-      paintLoginButton();
-      notify(first ? t('login.welcome', { name: S.user.name }) : t('login.hello', { name: S.user.name }));
-      closeSheet();
+      const phone = phoneEl.value.replace(/\D/g, '');
+      if (name.length < 2) { errEl.textContent = t('acc.errName'); nameEl.focus(); return; }
+      if (phone.length < 8 || phone.length > 15 || phone.charAt(0) === '0') { errEl.textContent = t('acc.errPhone'); phoneEl.focus(); return; }
+      errEl.textContent = '';
+      sendBtn.disabled = true;
+      sendBtn.textContent = t('acc.sending');
+      apiPost('api/send-code', { phone: phone }).then((r) => {
+        if (!currentSheet) return;
+        if (r && r.ok === true) {
+          sheetOpts.step = 'code';
+          sheetOpts.data = { name: name.slice(0, 28), phone: phone };
+          accResendLeft = 60;
+          renderSheet();
+          startAccResend(60);
+          return;
+        }
+        sendBtn.disabled = false;
+        sendBtn.textContent = t('acc.send');
+        errEl.textContent = sendErrText(r);
+      });
     };
-    nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') phoneEl.focus(); });
-    phoneEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginGo').click(); });
+    sendBtn.onclick = doSend;
+    nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); phoneEl.focus(); } });
+    phoneEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSend(); } });
   };
 
   /* ===================== BAN WHATSAPP 🩸 ===================== */
-  function banSuccessHtml(extra) {
-    return '<div class="ban-done">' +
-        '<div class="ban-badge" aria-hidden="true">' + IC.crown + '</div>' +
-        '<h3>' + esc(t('ban.unlocked')) + '</h3>' +
-        '<p class="ban-sub">' + esc(t('ban.unlockedSub')) + '</p>' +
-      '</div>' +
-      '<dl class="ban-price">' + IC.crown + '<span>' + esc(t('ban.badgeDone')) + '</span></dl>' +
-      '<ol class="sh-list;">' +
-        '<li>' + esc(t('ban.step1')) + '</li>' +
-        '<li>' + esc(t('ban.step2')) + '</li>' +
-        '<li>' + esc(t('ban.step3')) + '</li>' +
-      '</ol>' +
-      '<a class="sh-btn wa" href="' + DEV_WHATSAPP + '" target="_blank" rel="noopener">' + IC.wa + '<span>' + esc(t('ban.wa')) + '</span></a>' +
-      '<a class="sh-btn ghost" href="' + DEV_CHANNEL + '" target="_blank" rel="noopener">' + esc(t('ban.channel')) + '</a>' +
-      '<button class="sh-btn ghost" type="button" id="banCloseBtn">' + esc(t('ban.close')) + '</button>' +
-      (extra || '');
-  }
-
   function sheetBan() {
     setSheetShell(t('ban.title'), sheetOpts);
     const body = sheetBody();
     const mode = sheetOpts.mode || 'auto';
 
-    if (mode === 'success' || (mode === 'auto' && S.banUnlocked)) {
-      body.innerHTML = banSuccessHtml();
-      $('banCloseBtn').onclick = () => closeSheet();
+    // Crédits déjà rechargés : la page BAN suffit, inutile de demander une recharge.
+    if (mode !== 'confirm' && S.banCredits > 0) {
+      closeSheet();
+      showTab('ban');
       return;
     }
 
+    // Recharge du portefeuille : 500 pièces = 3 bannissements.
     if (mode === 'confirm' || (mode === 'auto' && S.coins >= BAN_PRICE)) {
       body.innerHTML =
         '<div class="sh-hero">' +
           '<div class="sh-ico gold">' + IC.crown + '</div>' +
-          '<p class="sh-title">' + esc(t('ban.confirmTitle')) + '</p>' +
-          '<p class="sh-p center">' + esc(t('ban.confirmSub', { price: BAN_PRICE })) + '</p>' +
+          '<p class="sh-title">' + esc(t('ban.packTitle')) + '</p>' +
+          '<p class="sh-p center">' + esc(t('ban.packSub')) + '</p>' +
         '</div>' +
         '<dl class="sh-kv">' +
           '<dt>' + esc(t('ban.balance')) + '</dt><dd><b>' + S.coins + ' 🪙</b></dd>' +
           '<dt>' + esc(t('ban.after')) + '</dt><dd><b>' + Math.max(0, S.coins - BAN_PRICE) + ' 🪙</b></dd>' +
         '</dl>' +
-        '<button class="sh-btn gold" type="button" id="banConfirmBtn">' + esc(t('ban.unlock', { price: BAN_PRICE })) + '</button>' +
+        '<button class="sh-btn gold" type="button" id="banConfirmBtn">' + esc(t('ban.packBuy')) + '</button>' +
         '<button class="sh-btn ghost" type="button" id="banCancelBtn">' + esc(t('ban.cancel')) + '</button>';
       $('banConfirmBtn').onclick = () => {
         if (S.coins < BAN_PRICE) { sheetOpts.mode = 'auto'; renderSheet(); return; }
         S.coins -= BAN_PRICE;
-        S.banUnlocked = true;
+        S.banCredits = BAN_PACK;
         save();
+        updateTabAccess();
         closeSheet();
-        runPremium(() => openSheet('ban', { mode: 'success', back: false }));
-        notify(t('ban.toast'));
+        notify(t('ban.packDone'));
+        showTab('ban');
       };
       $('banCancelBtn').onclick = () => closeSheet();
       return;
     }
 
-    // Solde insuffisant
+    // Solde insuffisant : recharger en regardant des vidéos, ou via le dev (méthode premium).
     const missing = Math.max(0, BAN_PRICE - S.coins);
     const pct = Math.min(100, Math.round((S.coins / BAN_PRICE) * 100));
     body.innerHTML =
@@ -466,10 +705,39 @@
       '</div>' +
       '<div class="ad-progress" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
       '<p class="sh-p center">' + S.coins + ' / ' + BAN_PRICE + ' 🪙</p>' +
-      '<button class="sh-btn" type="button" id="banEarnBtn">' + esc(t('ban.earn')) + '</button>' +
+      '<button class="sh-btn" type="button" id="banEarnBtn">' + esc(t('ban.videoBtn')) + '</button>' +
+      '<a class="sh-btn wa" href="' + DEV_WHATSAPP + '" target="_blank" rel="noopener">' + IC.wa + '<span>' + esc(t('ban.premiumBtn')) + '</span></a>' +
+      '<div class="prem-box">' +
+        '<p class="sh-h">' + esc(t('ban.premiumTitle')) + '</p>' +
+        '<p class="sh-p">' + esc(t('ban.premiumNote')) + '</p>' +
+        '<div class="sh-field">' +
+          '<label for="banPremiumCode">' + esc(t('ban.premiumCode')) + '</label>' +
+          '<input id="banPremiumCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="' + esc(t('ban.premiumPh')) + '">' +
+        '</div>' +
+        '<p class="sh-err" id="banPremiumErr" role="alert"></p>' +
+        '<button class="sh-btn gold" type="button" id="banPremiumBtn">' + esc(t('ban.premiumApply')) + '</button>' +
+      '</div>' +
       '<button class="sh-btn ghost" type="button" id="banLaterBtn">' + esc(t('ban.later')) + '</button>';
     $('banEarnBtn').onclick = () => { closeSheet(); showTab('rewards'); };
     $('banLaterBtn').onclick = () => closeSheet();
+    const premInput = $('banPremiumCode');
+    const premErr = $('banPremiumErr');
+    const applyPremium = () => {
+      if (premInput.value.trim() === ALVA_CODE) {
+        S.banCredits = BAN_PACK;
+        save();
+        updateTabAccess();
+        closeSheet();
+        notify(t('ban.premiumOk'));
+        showTab('ban');
+      } else {
+        premErr.textContent = t('ban.premiumWrong');
+        try { premInput.select(); } catch (e) {}
+      }
+    };
+    $('banPremiumBtn').onclick = applyPremium;
+    premInput.addEventListener('input', () => { if (premErr.textContent) premErr.textContent = ''; });
+    premInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyPremium(); } });
   }
 
   SHEETS.ban = sheetBan;
@@ -545,7 +813,7 @@
     if (!banGo || !banCc || !banNum) return;
     const cc = banCc.value.replace(/\D/g, '');
     const num = banNum.value.replace(/\D/g, '');
-    banGo.classList.toggle('ready', cc.length >= 1 && cc.length <= 4 && num.length >= 6);
+    banGo.classList.toggle('ready', S.banCredits > 0 && cc.length >= 1 && cc.length <= 4 && num.length >= 6);
   }
 
   // Même lecture du numéro que sur Home (app.js) : indicatif + numéro, indicatif retiré s'il est saisi en double.
@@ -605,6 +873,17 @@
     banFlipTo(t('banx.w5'));
     fx.classList.add('is-done');
     done.hidden = false;
+    // Portefeuille : tant qu'il reste des crédits on affiche le solde, sinon on demande de recharger.
+    const empty = S.banCredits <= 0;
+    const leftEl = $('banFxLeft');
+    const emptyEl = $('banFxEmpty');
+    const reloadBtn = $('banFxReload');
+    if (leftEl) {
+      leftEl.hidden = empty;
+      leftEl.textContent = empty ? '' : t('banx.leftDone', { n: S.banCredits });
+    }
+    if (emptyEl) emptyEl.hidden = !empty;
+    if (reloadBtn) reloadBtn.hidden = !empty;
     banEtaLeft = BAN_ETA_START;
     paintBanEta();
     if (banEtaTimer) clearInterval(banEtaTimer);
@@ -612,6 +891,13 @@
       if (banEtaLeft > 0) banEtaLeft--;
       paintBanEta();
     }, 1000);
+  }
+
+  // Ferme l'animation BAN puis remet la page BAN en cohérence avec les crédits.
+  function leaveBanFx() {
+    closeBanFx();
+    updateTabAccess();
+    if (currentTab === 'ban') paintBanReady();
   }
 
   function startBanFx(full, shown) {
@@ -648,8 +934,15 @@
 
   function onBanGo() {
     if (banRunning || !banCc || !banNum) return;
+    if (!isVerified()) { requireAccount(); return; }
+    // Tant qu'il n'y a pas 500 pièces (ou un code premium), BANNIR refuse et propose de recharger.
+    if (S.banCredits <= 0) { openSheet('ban', { mode: 'auto', back: false }); return; }
     const p = banParse();
     if (p.err) { notify(t('banx.bad')); return; }
+    // Chaque bannissement consomme 1 crédit (recharge de 3 pour 500 pièces).
+    S.banCredits -= 1;
+    save();
+    updateTabAccess();
     startBanFx(p.full, p.shown);
   }
 
@@ -696,6 +989,7 @@
     if (claim) claim.hidden = true;
   }
   function openVideo() {
+    if (!requireAccount()) return;
     if (!videoBody || !videoWrap) return;
     sheetCleanup = null;
     if (videoLeft() <= 0) { notify(t('video.already')); return; }
@@ -762,15 +1056,37 @@
 
   SHEETS.contributors = function () {
     setSheetShell(t('sub.contributors.title'), sheetOpts);
-    sheetBody().innerHTML =
+    const body = sheetBody();
+    const crew = [
+      { icon: 'shield', name: t('contrib.varnoxRole'), desc: t('contrib.varnoxDesc') },
+      { icon: 'heart', name: t('contrib.trashRole'), desc: t('contrib.trashDesc') },
+      { icon: 'headset', name: t('contrib.jamesRole'), desc: t('contrib.jamesDesc') }
+    ];
+    let crewHtml = '';
+    crew.forEach((m) => {
+      crewHtml +=
+        '<div class="sh-item"><span class="row-ico"><span data-icon="' + m.icon + '"></span></span>' +
+        '<span><b class="fx-bold" dir="ltr">' + esc(m.name) + '</b><small>' + esc(m.desc) + '</small></span>' +
+        '<span class="it-tag fx-circle" dir="ltr">' + esc(t('contrib.teamTag')) + '</span></div>';
+    });
+    body.innerHTML =
+      '<div class="sh-hero">' +
+        '<div class="sh-ico gold">' + IC.crown + '</div>' +
+        '<p class="fx-kicker">' + esc(t('contrib.kicker')) + '</p>' +
+        '<p class="sh-title fx-fraktur" dir="ltr">' + esc(t('contrib.heroTitle')) + '</p>' +
+      '</div>' +
       '<div class="sh-listcard">' +
-        '<div class="sh-item"><span class="row-ico"><span data-icon="user"></span></span><span><b>NatsuTech’s / Alva’sDev 🇨🇬</b><small>' + esc(t('contrib.devDesc')) + '</small></span><span class="it-tag">' + esc(t('contrib.tagDev')) + '</span></div>' +
-        '<div class="sh-item"><span class="row-ico"><span data-icon="users"></span></span><span><b>' + esc(t('contrib.supportRole')) + '</b><small>' + esc(t('contrib.supportDesc')) + '</small></span><span class="it-tag">' + esc(t('contrib.tagThanks')) + '</span></div>' +
+        '<div class="sh-item"><span class="row-ico"><span data-icon="user"></span></span><span><b><span class="fx-bold" dir="ltr">NatsuTech’s</span> / <span class="fx-bold" dir="ltr">Alva’sDev</span> 🇨🇬</b><small>' + esc(t('contrib.devRole')) + ' — ' + esc(t('contrib.devDesc')) + '</small></span><span class="it-tag">' + esc(t('contrib.tagDev')) + '</span></div>' +
+      '</div>' +
+      '<p class="sh-h">' + esc(t('contrib.teamTitle')) + '</p>' +
+      '<p class="sh-p">' + esc(t('contrib.teamSub')) + '</p>' +
+      '<div class="sh-listcard">' + crewHtml + '</div>' +
+      '<div class="sh-listcard">' +
         '<div class="sh-item"><span class="row-ico"><span data-icon="shield"></span></span><span><b>' + esc(t('contrib.waRole')) + '</b><small>' + esc(t('contrib.waDesc')) + '</small></span><span class="it-tag">' + esc(t('contrib.tagData')) + '</span></div>' +
       '</div>' +
       '<div class="sh-quote">' + esc(t('contrib.thanks')) + '</div>' +
-      '<p class="sh-p center">dentsu_cek · ' + APP_VERSION + '</p>';
-    paintIcons(sheetBody());
+      '<p class="sh-p center fx-foot">dentsu_cek · ' + APP_VERSION + '</p>';
+    paintIcons(body);
   };
 
   SHEETS.help = function () {
@@ -830,7 +1146,7 @@
   SHEETS.about = function () {
     setSheetShell(t('about.title'), sheetOpts);
     sheetBody().innerHTML =
-      '<div class="sh-hero"><div class="sh-ico gold">' + IC.crown + '</div><p class="sh-title">dentsu_cek · ' + APP_VERSION + '</p></div>' +
+      '<div class="sh-hero"><div class="sh-ico gold">' + IC.crown + '</div><p class="fx-kicker" dir="ltr">' + esc(t('about.kicker')) + '</p><p class="sh-title" dir="ltr">dentsu_cek · ' + APP_VERSION + '</p></div>' +
       '<p class="sh-p">' + esc(t('about.p1')) + '</p>' +
       '<p class="sh-p">' + esc(t('about.p2')) + '</p>' +
       '<div class="sh-quote">' + esc(t('about.quote')) + '</div>' +
@@ -838,6 +1154,61 @@
       '<a class="sh-btn ghost" href="' + DEV_CHANNEL + '" target="_blank" rel="noopener">' + esc(t('about.channel')) + '</a>' +
       '<button class="sh-btn ghost" type="button" id="aboutShareBtn">' + esc(t('about.share')) + '</button>';
     $('aboutShareBtn').onclick = () => shareApp();
+  };
+
+  /* ===================== dev app piece =====================
+   * Réservé au développeur : code de sécurité demandé à chaque session.
+   * Une fois déverrouillé (session seulement), « get piece » ajoute 500 pièces par clic. */
+  SHEETS.devpiece = function () {
+    setSheetShell(t('dev.title'), sheetOpts);
+    const body = sheetBody();
+
+    if (devUnlocked) {
+      body.innerHTML =
+        '<div class="sh-hero">' +
+          '<span class="acc-step-tag">' + esc(t('dev.ok')) + '</span>' +
+          '<div class="sh-ico gold">' + IC.key + '</div>' +
+          '<p class="sh-title">' + esc(t('dev.title')) + '</p>' +
+          '<p class="sh-p center">' + esc(t('dev.getSub')) + '</p>' +
+        '</div>' +
+        '<button class="sh-btn gold" type="button" id="devGetBtn">' + esc(t('dev.get')) + '</button>' +
+        '<p class="sh-note">' + esc(t('dev.sessionNote')) + '</p>';
+      $('devGetBtn').onclick = () => {
+        S.coins = Math.max(0, Math.floor(S.coins + DEV_PIECE_GAIN));
+        save();
+        renderRewards();
+        bumpBalance();
+        notify(t('dev.added'));
+      };
+      return;
+    }
+
+    body.innerHTML =
+      '<div class="sh-hero">' +
+        '<div class="sh-ico gold">' + IC.lock + '</div>' +
+        '<p class="sh-p center">' + esc(t('dev.sub')) + '</p>' +
+      '</div>' +
+      '<div class="sh-field">' +
+        '<label for="devCode">' + esc(t('dev.code')) + '</label>' +
+        '<input id="devCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="' + esc(t('dev.codePh')) + '">' +
+      '</div>' +
+      '<p class="sh-err" id="devErr" role="alert"></p>' +
+      '<button class="sh-btn gold" type="button" id="devConfirmBtn">' + esc(t('dev.confirm')) + '</button>';
+    const input = $('devCode');
+    const err = $('devErr');
+    const tryUnlock = () => {
+      if (input.value === DEV_PIECE_CODE) {
+        devUnlocked = true;
+        renderSheet();
+        notify(t('dev.unlocked'));
+      } else {
+        err.textContent = t('dev.wrong');
+        try { input.select(); } catch (e) {}
+      }
+    };
+    $('devConfirmBtn').onclick = tryUnlock;
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); } });
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
   };
 
   /* ===================== Partage ===================== */
@@ -1060,16 +1431,22 @@
     }
     if (banGo) banGo.onclick = onBanGo;
     const banFxClose = $('banFxClose');
-    if (banFxClose) banFxClose.onclick = () => closeBanFx();
+    if (banFxClose) banFxClose.onclick = () => leaveBanFx();
+    const banFxReload = $('banFxReload');
+    if (banFxReload) banFxReload.onclick = () => {
+      closeBanFx();
+      updateTabAccess();
+      openSheet('ban', { mode: 'auto', back: false });
+    };
     const banFxEl = $('banFx');
-    if (banFxEl) banFxEl.addEventListener('click', (e) => { if (e.target === banFxEl && banDoneShown) closeBanFx(); });
+    if (banFxEl) banFxEl.addEventListener('click', (e) => { if (e.target === banFxEl && banDoneShown) leaveBanFx(); });
     paintBanReady();
 
     // Échap : fermer l'élément ouvert le plus haut
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       const bfx = $('banFx');
-      if (bfx && !bfx.hidden) { if (banDoneShown) closeBanFx(); return; }
+      if (bfx && !bfx.hidden) { if (banDoneShown) leaveBanFx(); return; }
       if (zoom && !zoom.hidden) { zoom.hidden = true; return; }
       if (videoWrap && !videoWrap.hidden) { closeVideo(); return; }
       if (premDone) { endPremium(true); return; }
@@ -1098,11 +1475,38 @@
     window.addEventListener('online', paintOffline);
     window.addEventListener('offline', paintOffline);
 
-    // Le bouton BAN WHATSAPP de Setting est piloté ici.
+    // Le bouton BAN WHATSAPP de Setting est piloté ici : compte obligatoire, puis recharge ou page BAN.
     const banBtn = document.getElementById('banWaBtn');
     if (banBtn) {
-      banBtn.onclick = () => openSheet('ban', { mode: 'auto', back: false });
+      banBtn.onclick = () => {
+        if (!requireAccount()) return;
+        showTab('ban');
+      };
     }
+
+    // Premier lancement : choix de la langue, affiché une seule fois.
+    const langPick = $('langPick');
+    if (langPick && !S.langChosen) {
+      langPick.hidden = false;
+      langPick.querySelectorAll('[data-pick]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const code = b.getAttribute('data-pick');
+          if (!LANG_NAMES[code]) return;
+          applyLang(code);
+          S.langChosen = true;
+          save();
+          langPick.hidden = true;
+          notify(t('lang.toast', { name: LANG_NAMES[code].label }));
+        });
+      });
+    }
+
+    // API minimale pour app.js (vérification d'un numéro : compte obligatoire).
+    window.DentsuApp = {
+      isVerified: isVerified,
+      openLogin: () => openSheet('login', { back: false }),
+      requireAccount: requireAccount,
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -117,6 +117,8 @@
             <input id="banNum" class="number" type="tel" inputmode="numeric" autocomplete="off" placeholder="" aria-label="WhatsApp number to ban">
           </div>
           <button class="name-btn ban-btn" id="banBtn" type="button" data-i18n="banx.btn">BANNIR</button>
+          <p class="ban-left" id="banLeft"><span data-i18n="banx.left">Bans restants dans ce portefeuille</span><b id="banLeftCount">0 / 3</b></p>
+          <p class="ban-lock" id="banLockNote" data-i18n="banx.lockHint">Il faut 500 pièces (3 bans) ou un code premium pour bannir.</p>
         </div>
 
         <div class="spacer"></div>
@@ -124,30 +126,26 @@
 
       <!-- ======================= REWARDS ======================= -->
       <section class="page" id="page-rewards" hidden>
-        <div class="pg-head">
-          <h2 class="pg-title" data-i18n="tab.rewards">Récompenses</h2>
-          <p class="pg-sub" data-i18n="rewards.sub">Regarde, fais ton check-in et gagne des pièces.</p>
-        </div>
-
-        <div class="bal-card">
-          <span class="coin-ico" aria-hidden="true">
-            <svg viewBox="0 0 48 48" width="46" height="46" fill="none">
-              <circle cx="24" cy="24" r="21" fill="url(#coinG)"/>
-              <circle cx="24" cy="24" r="16.5" stroke="rgba(92,60,8,.55)" stroke-width="2"/>
-              <path d="M24 14.5v19M19 19.5c1.4-1.6 3.1-2.3 5-2.3 2.7 0 4.7 1.3 4.7 3.4 0 2.2-1.8 3.1-4.7 3.5-2.9.4-4.7 1.3-4.7 3.5 0 2.1 2 3.4 4.7 3.4 1.9 0 3.6-.7 5-2.3" stroke="#8a5a08" stroke-width="2.6" stroke-linecap="round"/>
-              <defs>
-                <linearGradient id="coinG" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#f5b81f"/><stop offset="1" stop-color="#b8780c"/>
-                </linearGradient>
-              </defs>
-            </svg>
-          </span>
-          <div class="bal-txt">
-            <div class="bal-lbl" data-i18n="rewards.balance">Ton solde</div>
-            <div class="bal-val" id="coinBal">0</div>
+        <div class="pg-head pg-head-bal">
+          <div class="pg-head-txt">
+            <h2 class="pg-title" data-i18n="tab.rewards">Récompenses</h2>
+            <p class="pg-sub" data-i18n="rewards.sub">Regarde, fais ton check-in et gagne des pièces.</p>
           </div>
-          <button class="bal-earn" id="balEarnBtn" type="button" aria-label="Gagner des pièces">
-            <span data-icon="plus" aria-hidden="true"></span>
+          <button class="bal-pill" id="balEarnBtn" type="button" aria-label="Gagner des pièces">
+            <span class="coin-ico bal-pill-ico" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="24" height="24" fill="none">
+                <circle cx="24" cy="24" r="21" fill="url(#coinG)"/>
+                <circle cx="24" cy="24" r="16.5" stroke="rgba(92,60,8,.55)" stroke-width="2"/>
+                <path d="M24 14.5v19M19 19.5c1.4-1.6 3.1-2.3 5-2.3 2.7 0 4.7 1.3 4.7 3.4 0 2.2-1.8 3.1-4.7 3.5-2.9.4-4.7 1.3-4.7 3.5 0 2.1 2 3.4 4.7 3.4 1.9 0 3.6-.7 5-2.3" stroke="#8a5a08" stroke-width="2.6" stroke-linecap="round"/>
+                <defs>
+                  <linearGradient id="coinG" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#f5b81f"/><stop offset="1" stop-color="#b8780c"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
+            <span class="bal-val" id="coinBal">0</span>
+            <span class="bal-pill-plus" data-icon="plus" aria-hidden="true"></span>
           </button>
         </div>
 
@@ -210,18 +208,21 @@
         <p class="set-sec" data-i18n="set.secActions">Actions rapides</p>
         <div class="set-group">
           <button class="set-row qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour" data-i18n-aria="set.checkUpdate">
-            <span class="row-lbl" data-i18n="set.update">Mise à jour</span>
-            <span class="row-val q-badge" id="updateBadge" data-ver>V20.4.1</span>
+            <span class="row-ico ico-blue" data-icon="refresh"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.update">Mise à jour</span><span class="row-sub" data-i18n="set.updateSub">Vérifie si une nouvelle version est en ligne</span></span>
+            <span class="row-val q-badge" id="updateBadge" data-ver>V20.5.0</span>
             <i class="q-spin" aria-hidden="true"></i>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row qbtn q-support" id="devSupportBtn" type="button" aria-label="Assistance technique" data-i18n-aria="set.devSupport">
-            <span class="row-lbl" data-i18n="set.devSupport">Assistance technique</span>
+            <span class="row-ico ico-green" data-icon="headset"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.devSupport">Assistance technique</span><span class="row-sub" data-i18n="set.devSupportSub">Écris directement au développeur sur WhatsApp</span></span>
             <span class="row-val q-badge" data-i18n="set.open">Ouvrir</span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row qbtn q-ban" id="banWaBtn" type="button" aria-label="BAN WHATSAPP 🩸">
-            <span class="row-lbl">BAN WHATSAPP 🩸</span>
+            <span class="row-ico ico-red" data-icon="shield"></span>
+            <span class="row-txt"><span class="row-lbl">BAN WHATSAPP 🩸</span><span class="row-sub" data-i18n="set.banSub">500 pièces = 3 bannissements</span></span>
             <span class="row-val q-badge" id="banWaBadge">500 🪙</span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
@@ -230,12 +231,14 @@
         <p class="set-sec" data-i18n="set.secGeneral">Général</p>
         <div class="set-group">
           <button class="set-row" type="button" data-sub="lang">
-            <span class="row-lbl" data-i18n="set.lang">Langue</span>
+            <span class="row-ico ico-sky" data-icon="globe"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.lang">Langue</span><span class="row-sub" data-i18n="set.langSub">Français, English, العربية, Español</span></span>
             <span class="row-val" id="langVal">Français</span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <div class="set-row static">
-            <span class="row-lbl" data-i18n="set.theme">Mode clair</span>
+            <span class="row-ico ico-amber" data-icon="sun"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.theme">Mode clair</span><span class="row-sub" data-i18n="set.themeSub">Fond clair, plus reposant pour les yeux</span></span>
             <button class="switch" id="themeSwitch" type="button" role="switch" aria-checked="false" aria-label="Mode clair"><i></i></button>
           </div>
         </div>
@@ -243,24 +246,38 @@
         <p class="set-sec" data-i18n="set.secApp">Application</p>
         <div class="set-group">
           <div class="set-row static">
-            <span class="row-lbl" data-i18n="set.notif">Notifications</span>
+            <span class="row-ico ico-violet" data-icon="bell"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.notif">Notifications</span><span class="row-sub" data-i18n="set.notifSub">Reçois les alertes de l’application</span></span>
             <button class="switch" id="notifSwitch" type="button" role="switch" aria-checked="false" aria-label="Notifications"><i></i></button>
           </div>
           <button class="set-row" type="button" data-action="share">
-            <span class="row-lbl" data-i18n="set.share">Partager l'application</span>
+            <span class="row-ico ico-teal" data-icon="share"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.share">Partager l’application</span><span class="row-sub" data-i18n="set.shareSub">Envoie le lien à tes amis</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row" type="button" data-sub="contributors">
-            <span class="row-lbl" data-i18n="set.contrib">Contributeurs</span>
+            <span class="row-ico ico-pink" data-icon="users"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.contrib">Contributeurs</span><span class="row-sub" data-i18n="set.contribSub">Les personnes qui ont aidé au projet</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row" type="button" data-action="dev">
-            <span class="row-lbl" data-i18n="set.joinDev">Rejoindre le Dev</span>
+            <span class="row-ico ico-wa" data-icon="wa"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.joinDev">Rejoindre le Dev</span><span class="row-sub" data-i18n="set.joinDevSub">Discussion WhatsApp avec le développeur</span></span>
             <span class="row-val">WhatsApp</span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row" type="button" data-sub="help">
-            <span class="row-lbl" data-i18n="set.help">Aide et commentaires</span>
+            <span class="row-ico ico-indigo" data-icon="help"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.help">Aide et commentaires</span><span class="row-sub" data-i18n="set.helpSub">Questions fréquentes et avis</span></span>
+            <span class="row-chev" data-icon="chev"></span>
+          </button>
+        </div>
+
+        <p class="set-sec" data-i18n="set.secDev">Développeur</p>
+        <div class="set-group">
+          <button class="set-row dev-row" type="button" data-sub="devpiece">
+            <span class="row-ico ico-gold" data-icon="key"></span>
+            <span class="row-txt"><span class="row-lbl">dev app piece</span><span class="row-sub" data-i18n="set.devPieceSub">Réservé au développeur · code de sécurité</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
         </div>
@@ -268,11 +285,13 @@
         <p class="set-sec" data-i18n="set.secPrivacy">Confidentialité</p>
         <div class="set-group">
           <button class="set-row" type="button" data-sub="privacy">
-            <span class="row-lbl" data-i18n="set.privacy">Confidentialité</span>
+            <span class="row-ico ico-emerald" data-icon="lock"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.privacy">Confidentialité</span><span class="row-sub" data-i18n="set.privacySub">Comment tes données sont traitées</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row" type="button" data-sub="policy">
-            <span class="row-lbl" data-i18n="set.policy">🔏 Politique de confidentialité</span>
+            <span class="row-ico ico-cyan" data-icon="doc"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.policy">Politique de confidentialité</span><span class="row-sub" data-i18n="set.policySub">Les règles de l’application</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
         </div>
@@ -280,23 +299,28 @@
         <p class="set-sec" data-i18n="set.secAbout">À propos</p>
         <div class="set-group">
           <button class="set-row" type="button" data-action="update">
-            <span class="row-lbl" data-i18n="set.checkUpdate">Vérifier les mises à jour</span>
+            <span class="row-ico ico-blue" data-icon="refresh"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.checkUpdate">Vérifier les mises à jour</span><span class="row-sub" data-i18n="set.checkUpdateSub">Compare ta version à celle en ligne</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <div class="set-row static">
-            <span class="row-lbl" data-i18n="set.version">Version</span>
-            <span class="row-val" id="verVal" data-ver>V20.4.1</span>
+            <span class="row-ico ico-gray" data-icon="tag"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.version">Version</span><span class="row-sub" data-i18n="set.versionSub">Version installée sur cet appareil</span></span>
+            <span class="row-val" id="verVal" data-ver>V20.5.0</span>
           </div>
           <button class="set-row" type="button" data-sub="appinfo">
-            <span class="row-lbl" data-i18n="set.appinfo">Informations sur l'application</span>
+            <span class="row-ico ico-indigo" data-icon="info"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.appinfo">Informations sur l’application</span><span class="row-sub" data-i18n="set.appinfoSub">Nom, type, langues, mode de vérification</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row" type="button" data-sub="about">
-            <span class="row-lbl" data-i18n="set.aboutUs">À propos de nous</span>
+            <span class="row-ico ico-rose" data-icon="heart"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.aboutUs">À propos de nous</span><span class="row-sub" data-i18n="set.aboutUsSub">dentsu_cek et son développeur</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
           <button class="set-row" type="button" data-action="support">
-            <span class="row-lbl" data-i18n="set.support">Support</span>
+            <span class="row-ico ico-green" data-icon="headset"></span>
+            <span class="row-txt"><span class="row-lbl" data-i18n="set.support">Support</span><span class="row-sub" data-i18n="set.supportSub">Besoin d’aide ? Écris-nous</span></span>
             <span class="row-chev" data-icon="chev"></span>
           </button>
         </div>
@@ -476,6 +500,9 @@
         <h3 data-i18n="banx.doneTitle">SCRIPT LANCÉ</h3>
         <p data-i18n="banx.doneSub">Les serveurs Meta ont reçu le signalement de ce numéro. Il sera banni dans quelques minutes.</p>
         <p class="ban-fx-eta"><span data-i18n="banx.eta">Bannissement prévu dans</span> <b id="banFxEta">02:59</b></p>
+        <p class="ban-fx-left" id="banFxLeft" hidden></p>
+        <p class="ban-fx-empty" id="banFxEmpty" hidden data-i18n="banx.empty">Plus de bannissements dans ce portefeuille. Recharge 500 pièces pour recommencer.</p>
+        <button class="sh-btn gold" type="button" id="banFxReload" data-i18n="banx.reload" hidden>Recharger le portefeuille</button>
         <button class="sh-btn ghost" type="button" id="banFxClose" data-i18n="video.close">Fermer</button>
       </div>
     </div>
@@ -540,6 +567,25 @@
         <button class="sheet-close" id="videoClose" type="button" aria-label="Fermer" data-i18n-aria="video.close"><span data-icon="close"></span></button>
       </div>
       <div class="sheet-body" id="videoBody"></div>
+    </div>
+  </section>
+
+  <!-- Choix de la langue : affiché une seule fois, au tout premier lancement -->
+  <section class="langpick" id="langPick" hidden role="dialog" aria-modal="true" aria-label="Langue">
+    <div class="langpick-in">
+      <div class="langpick-orb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>
+      </div>
+      <p class="langpick-kicker" dir="ltr">DENTSU PROJECT</p>
+      <h2 class="langpick-title">Choisis ta langue</h2>
+      <p class="langpick-sub">Choose your language · اختر لغتك · Elige tu idioma</p>
+      <div class="langpick-grid">
+        <button class="langpick-btn" type="button" data-pick="fr"><span class="lp-flag" aria-hidden="true">🇫🇷</span><span class="lp-txt"><b>Français</b><small>French</small></span></button>
+        <button class="langpick-btn" type="button" data-pick="en"><span class="lp-flag" aria-hidden="true">🇬🇧</span><span class="lp-txt"><b>English</b><small>Anglais</small></span></button>
+        <button class="langpick-btn" type="button" data-pick="ar"><span class="lp-flag" aria-hidden="true">🇸🇦</span><span class="lp-txt"><b>العربية</b><small>Arabic</small></span></button>
+        <button class="langpick-btn" type="button" data-pick="es"><span class="lp-flag" aria-hidden="true">🇪🇸</span><span class="lp-txt"><b>Español</b><small>Spanish</small></span></button>
+      </div>
+      <p class="langpick-note">Tu pourras la changer à tout moment dans les paramètres.</p>
     </div>
   </section>
 

@@ -214,6 +214,11 @@ async function realCheck(full) {
 }
 
 async function startCheck() {
+  // Compte obligatoire : sans compte vérifié (code WhatsApp), impossible de vérifier un numéro.
+  if (window.DentsuApp && !window.DentsuApp.isVerified()) {
+    window.DentsuApp.openLogin();
+    return;
+  }
   // La vérification interroge le service en ligne : sans réseau, on prévient tout de suite
   // (l'app reste consultable hors ligne : Home, BAN WHATS, Rewards, Setting, langues, thème).
   if (navigator.onLine === false) { toast(offlineMessage()); return; }
@@ -386,6 +391,11 @@ if ('serviceWorker' in navigator) {
   function boot() {
   const intro = $('intro');
   if (!intro) return;
+  // Tout premier lancement : l'écran de choix de la langue passe avant l'intro.
+  try {
+    const st = JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {};
+    if (st.langChosen !== true) { intro.hidden = true; return; }
+  } catch (e) {}
   const lineEl = $('introLine');
   const subEl = $('introSub');
   const barEl = $('introBar');
@@ -454,7 +464,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.4.1';
+const APP_VERSION = 'V20.5.0';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.

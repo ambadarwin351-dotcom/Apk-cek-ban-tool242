@@ -2718,3 +2718,336 @@ body.light .ban-ico { color: #d81f36; background: radial-gradient(circle at 35% 
   .ban-face svg { width: 40px; height: 40px; }
   .ban-fx-log { height: 112px; }
 }
+
+/* ==========================================================================
+   V20.5.0 — style « capture » : petites icônes colorées devant les libellés,
+   sous-titres gris discrets, textes un peu plus petits, onglet BAN caché
+   ========================================================================== */
+.tab[hidden] { display: none !important; }
+
+#page-settings { padding: 0 14px; }
+#page-settings .set-title { font-size: 18px; }
+#page-settings .set-sec {
+  margin: 20px 10px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: #6c727d;
+}
+#page-settings .set-group { border-radius: 18px; background: #14161a; }
+body.light #page-settings .set-group { background: #fff; }
+#page-settings .set-row,
+#page-settings .set-row.qbtn {
+  min-height: 51px;
+  padding: 8px 12px;
+  gap: 11px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+#page-settings .set-row + .set-row { border-top: 1px solid rgba(255, 255, 255, .045); }
+body.light #page-settings .set-row + .set-row { border-top-color: rgba(15, 23, 42, .06); }
+
+#page-settings .row-ico,
+.row-ico {
+  width: 29px;
+  height: 29px;
+  flex: none;
+  border-radius: 8.5px;
+  display: grid;
+  place-items: center;
+  background: #2a2d33;
+  color: #fff;
+}
+.row-ico svg { width: 15.5px; height: 15.5px; display: block; }
+.ico-blue    { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+.ico-green   { background: linear-gradient(145deg, #34d399, #059669); }
+.ico-red     { background: linear-gradient(145deg, #f87171, #dc2626); }
+.ico-sky     { background: linear-gradient(145deg, #38bdf8, #0284c7); }
+.ico-amber   { background: linear-gradient(145deg, #fbbf24, #d97706); }
+.ico-violet  { background: linear-gradient(145deg, #a78bfa, #7c3aed); }
+.ico-teal    { background: linear-gradient(145deg, #2dd4bf, #0d9488); }
+.ico-pink    { background: linear-gradient(145deg, #f472b6, #db2777); }
+.ico-indigo  { background: linear-gradient(145deg, #818cf8, #4f46e5); }
+.ico-gold    { background: linear-gradient(145deg, #fcd34d, #b45309); }
+.ico-emerald { background: linear-gradient(145deg, #4ade80, #16a34a); }
+.ico-cyan    { background: linear-gradient(145deg, #22d3ee, #0e7490); }
+.ico-rose    { background: linear-gradient(145deg, #fb7185, #e11d48); }
+.ico-wa      { background: linear-gradient(145deg, #4ade80, #16a34a); }
+.ico-gray    { background: linear-gradient(145deg, #9ca3af, #4b5563); }
+.ico-wa svg { width: 16px; height: 16px; }
+
+.row-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: start;
+}
+.row-lbl {
+  display: block;
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--u-text);
+  overflow-wrap: anywhere;
+}
+.row-sub {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #6f7580;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.light .row-sub { color: #7b8494; }
+#page-settings .row-val,
+#page-settings .set-row .q-badge {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #7f8590;
+}
+#page-settings .set-row .q-badge { padding: 3px 8px; }
+#page-settings .row-chev { color: #4b5059; }
+#page-settings .row-chev svg { width: 14px; height: 14px; }
+#page-settings .set-foot { margin: 24px 0 8px; font-size: 10.5px; color: #6c727d; }
+
+/* BAN WHATS : compteur de bans restants */
+.ban-left {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  color: var(--u-dim);
+}
+.ban-left b {
+  color: var(--u-gold);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Feuilles : un peu plus compactes (style capture) */
+.sh-ico { width: 54px; height: 54px; border-radius: 17px; margin: 2px auto 9px; }
+.sh-ico svg { width: 25px; height: 25px; }
+.sh-title { font-size: 15.5px; }
+.sh-p { font-size: 12px; line-height: 1.6; }
+.sh-note { font-size: 10.5px; padding: 9px 11px; }
+.sh-kv { font-size: 11.5px; }
+.sh-list { font-size: 12px; }
+.sh-item b { font-size: 12.5px; }
+.sh-item small { font-size: 10.5px; }
+.sh-h { font-size: 12.5px; }
+.sh-btn { min-height: 46px; font-size: 13px; border-radius: 14px; }
+.sh-field label { font-size: 10.5px; letter-spacing: .3px; text-transform: uppercase; }
+.sh-field input { font-size: 14.5px; padding: 12px 13px; border-radius: 13px; }
+.sh-err { font-size: 11px; }
+
+/* Saisie du code à 6 chiffres + bouton Copier */
+.code-row { display: flex; align-items: stretch; gap: 8px; }
+.sh-field .code-row input,
+.code-input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  direction: ltr;
+  font-family: "Courier New", ui-monospace, monospace !important;
+  font-size: 22px !important;
+  font-weight: 700;
+  letter-spacing: 8px;
+  padding: 11px 8px 11px 16px !important;
+}
+.code-copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: #1e2228;
+  color: #e8eaed;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.code-copy:active { transform: scale(.97); }
+body.light .code-copy { background: #eef1f5; color: #1f2937; border-color: rgba(15, 23, 42, .1); }
+
+.sh-field .sh-hint { margin: 6px 2px 0; font-size: 10.5px; color: var(--u-dim); }
+.acc-step-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 auto 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(47, 208, 122, .12);
+  color: var(--u-green);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+.acc-timer { display: block; margin-top: 8px; text-align: center; font-size: 10.5px; color: var(--u-dim); }
+
+/* Écran de choix de la langue (premier lancement, une seule fois) */
+.langpick {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: grid;
+  place-items: center;
+  padding: calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
+  background: radial-gradient(120% 80% at 50% 0%, #12241c 0%, #07090b 55%, #000 100%);
+  overflow-y: auto;
+}
+.langpick[hidden] { display: none; }
+.langpick-in { width: min(100%, 400px); margin: auto; text-align: center; }
+.langpick-orb {
+  width: 64px; height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: #2fd07a;
+  background: rgba(47, 208, 122, .12);
+  border: 1px solid rgba(47, 208, 122, .32);
+  box-shadow: 0 0 40px rgba(47, 208, 122, .22);
+}
+.langpick-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.2px; color: #fff; }
+.langpick-sub { margin: 8px 0 20px; font-size: 11.5px; line-height: 1.55; color: #8b9099; }
+.langpick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.langpick-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: rgba(255, 255, 255, .045);
+  color: #f2f3f5;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .15s ease, background .15s ease;
+}
+.langpick-btn:active { transform: scale(.97); background: rgba(47, 208, 122, .12); border-color: rgba(47, 208, 122, .5); }
+.lp-flag { font-size: 24px; line-height: 1; }
+.lp-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lp-txt b { font-size: 13.5px; font-weight: 600; }
+.lp-txt small { font-size: 10px; color: #7c828d; }
+.langpick-note { margin: 18px 0 0; font-size: 10.5px; color: #6c727d; }
+
+/* BAN : portefeuille (crédits restants / recharge) dans l'écran de fin */
+.ban-fx-done .ban-fx-left { margin-top: 8px; font-size: 12px; color: var(--u-gold); font-weight: 600; }
+.ban-fx-done .ban-fx-empty {
+  margin: 10px auto 0;
+  max-width: 320px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 77, 94, .12);
+  border: 1px solid rgba(255, 77, 94, .3);
+  font-size: 12px;
+  color: #ffc2c8;
+}
+.ban-fx-done .sh-btn[hidden] { display: none; }
+
+/* BAN : note affichée quand il n'y a pas encore de crédit (page accessible, BANNIR refuse) */
+.ban-lock {
+  margin: 8px auto 0;
+  max-width: 300px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: #8b6a6f;
+}
+.ban-lock[hidden] { display: none; }
+
+/* Feuille BAN : bloc « méthode premium » */
+.prem-box {
+  margin: 14px 0 4px;
+  padding: 12px 12px 13px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+body.light .prem-box { background: rgba(15, 23, 42, .035); border-color: rgba(15, 23, 42, .08); }
+.prem-box .sh-h { margin: 0 0 4px; }
+.prem-box .sh-p { margin: 0 0 10px; }
+.prem-box .sh-field { margin-bottom: 8px; }
+
+
+/* ---------- V20.5.0 : solde Récompenses en badge (coin haut droit) ---------- */
+.pg-head-bal { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pg-head-txt { min-width: 0; }
+.bal-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  padding: 6px 8px 6px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 197, 66, .32);
+  background: linear-gradient(135deg, #1d2025 0%, #15171b 60%, #1a1710 100%);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .3);
+  transition: transform .1s ease;
+}
+.bal-pill:active { transform: scale(.95); }
+.bal-pill-ico { filter: drop-shadow(0 2px 6px rgba(245, 170, 20, .4)); }
+.bal-pill .bal-val { margin: 0; font-size: 16px; line-height: 1; letter-spacing: 0; font-weight: 800; }
+.bal-pill-plus {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--u-green);
+  color: var(--u-green-ink);
+}
+.bal-pill-plus svg { width: 12px; height: 12px; }
+body.light .bal-pill {
+  background: linear-gradient(135deg, #ffffff 0%, #fbfaf5 60%, #fff7e0 100%);
+  border-color: rgba(200, 150, 20, .32);
+  box-shadow: 0 6px 16px rgba(120, 90, 10, .12);
+}
+body.light .bal-pill .bal-val { color: #111827; }
+
+/* ---------- V20.5.0 : lettrage décoratif (marque, remerciements) ---------- */
+.fx-kicker {
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--u-gold, #f5c542);
+  opacity: .92;
+  text-align: center;
+}
+.fx-fraktur { font-size: 21px; letter-spacing: .2px; font-weight: 800; }
+.fx-bold { font-weight: 700; letter-spacing: .2px; }
+.fx-caps { letter-spacing: .8px; }
+.fx-foot { margin-top: 10px; font-size: 11px; letter-spacing: .6px; opacity: .8; }
+.it-tag.fx-circle { letter-spacing: .8px; background: rgba(167, 139, 250, .14); color: #c4b5fd; }
+body.light .fx-kicker { color: #9a6b00; }
+body.light .it-tag.fx-circle { background: rgba(109, 40, 217, .1); color: #5b21b6; }
+.langpick-kicker {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  color: var(--u-gold, #f5c542);
+  opacity: .9;
+}
