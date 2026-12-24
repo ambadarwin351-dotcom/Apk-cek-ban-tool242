@@ -3363,6 +3363,9 @@ body:not(.light) .tab-settings .spacer { height: 18px; }
   box-shadow: 0 4px 0 #0e7a39, 0 6px 14px rgba(0, 0, 0, .35);
 }
 .report-btn:active { transform: translateY(3px) scale(.98); box-shadow: 0 2px 0 #0e7a39, 0 4px 10px rgba(0, 0, 0, .3); }
+/* V20.7.6 — #reportBtn est un vrai lien <a> vers wa.me : même rendu bouton */
+a.report-btn { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; cursor: pointer; }
+a.report-btn[aria-disabled="true"] { opacity: .55; }
 .report-hint {
   margin: 12px auto 0;
   max-width: 300px;

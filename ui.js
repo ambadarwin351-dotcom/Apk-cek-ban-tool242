@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.5';
+  const APP_VERSION = 'V20.7.6';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -918,9 +918,36 @@
     const p = banParse();
     const link = p.err ? '' : waLink(p.full);
     // Numéro valide : ouverture DIRECTE de la discussion WhatsApp du numéro saisi.
-    if (link) { window.open(link, '_blank', 'noopener'); return; }
+    // (Le #reportBtn est un vrai lien <a> dont le href est tenu à jour à chaque
+    // saisie : ce clic ne sert qu'en repli si le lien n'a pas encore été peint.)
+    if (link) {
+      const a = $('reportBtn');
+      if (a && a.tagName === 'A' && a.getAttribute('href') === link) return; // le lien natif s'ouvre
+      window.open(link, '_blank', 'noopener');
+      return;
+    }
     // Numéro invalide : feuille guide avec message clair.
     openSheet('report', { back: true, data: { full: '', shown: '' } });
+  }
+
+  // Met à jour le lien du bouton « Signaler à WhatsApp » dès que le numéro
+  // saisi devient valide (indicatif + champ numéro), et le réarme sinon.
+  // Un vrai <a href="https://wa.me/…"> n'est pas bloqué par les navigateurs/
+  // PWA, contrairement à window.open() appelé depuis un simple bouton.
+  function paintReportLink() {
+    const a = $('reportBtn');
+    if (!a || !banCc || !banNum) return;
+    const p = banParse();
+    const link = p.err ? '' : waLink(p.full);
+    if (link) {
+      a.setAttribute('href', link);
+      a.removeAttribute('aria-disabled');
+      a.classList.add('ready');
+    } else {
+      a.setAttribute('href', '#');
+      a.setAttribute('aria-disabled', 'true');
+      a.classList.remove('ready');
+    }
   }
 
   /* ===================== BAN WHATSAPP : page + animation (démonstration) =====================
@@ -958,6 +985,7 @@
   }
 
   function paintBanReady() {
+    paintReportLink();
     if (!banGo || !banCc || !banNum) return;
     const cc = banCc.value.replace(/\D/g, '');
     const num = banNum.value.replace(/\D/g, '');
@@ -1771,7 +1799,16 @@
     }
     if (banGo) banGo.onclick = onBanGo;
     const reportBtn = $('reportBtn');
-    if (reportBtn) reportBtn.onclick = openReport;
+    if (reportBtn) {
+      // Vrai lien : si le numéro est valide, le href wa.me s'ouvre tout seul.
+      // Si href="#" (numéro invalide), on empêche la navigation et on affiche
+      // la feuille guide avec le message « entre un numéro valide ».
+      reportBtn.addEventListener('click', (e) => {
+        const href = reportBtn.getAttribute('href') || '#';
+        if (href === '#' || href === '') { e.preventDefault(); openReport(); }
+      });
+      paintReportLink();
+    }
     const banFxClose = $('banFxClose');
     if (banFxClose) banFxClose.onclick = () => leaveBanFx();
     const banFxReload = $('banFxReload');
