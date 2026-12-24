@@ -220,7 +220,7 @@ async function startCheck() {
     return;
   }
   // La vérification interroge le service en ligne : sans réseau, on prévient tout de suite
-  // (l'app reste consultable hors ligne : Home, BAN WHATS, Rewards, Setting, langues, thème).
+  // (l'app reste consultable hors ligne : Home, BAN WHATSAPP, Rewards, Setting, langues, thème).
   if (navigator.onLine === false) { toast(offlineMessage()); return; }
   const cc = ccEl.value.replace(/\D/g, '');
   let rest = numEl.value.replace(/\D/g, '');
@@ -464,7 +464,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.7.1';
+const APP_VERSION = 'V20.7.2';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.

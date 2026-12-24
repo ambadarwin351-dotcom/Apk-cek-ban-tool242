@@ -2,11 +2,11 @@
 
 PWA de vérification de numéros WhatsApp, consultable **hors ligne**, en 10 langues : **français, English, Português, Español, العربية (RTL), Русский, हिन्दी, 中文, Kiswahili, Lingála** (4 complètes, 6 partielles avec repli automatique sur l’anglais puis le français).
 
-- **Onglets** (traduits) : Accueil · BAN WHATS · Récompenses · Paramètres.
+- **Onglets** (traduits) : Accueil · BAN WHATSAPP · Récompenses · Paramètres.
 - **Premier lancement** : choix de la langue (10 langues) avant l’intro « WELCOME… » ; modifiable dans Paramètres.
-- **Compte obligatoire** : nom + numéro WhatsApp + code à 6 chiffres reçu sur WhatsApp (bouton « Copier », 5 min, 3 essais, 1 demande/min). Sans compte vérifié : VÉRIFIER, BAN WHATS, présence et vidéos ouvrent la création de compte.
+- **Compte obligatoire** : nom + numéro WhatsApp + code à 6 chiffres reçu sur WhatsApp (bouton « Copier », 5 min, 3 essais, 1 demande/min). Sans compte vérifié : VÉRIFIER, BAN WHATSAPP, présence et vidéos ouvrent la création de compte.
 - **Accueil** : VÉRIFIER un numéro WhatsApp (source `wa.me` via `/api/check`).
-- **BAN WHATS** : l’onglet est **toujours visible**. Sans compte → création de compte. Avec un compte vérifié, la page s’ouvre ; BANNIR refuse tant qu’il n’y a pas **500 pièces = 3 bannissements** et propose : regarder des vidéos, contacter le dev (méthode premium) ou saisir le **code premium** (le même que « dev app piece », connu du développeur uniquement). Chaque ban consomme 1 crédit ; l’animation est simulée (aucun signalement réel à Meta).
+- **BAN WHATSAPP** : l’onglet est **toujours visible**. Sans compte → création de compte. Avec un compte vérifié, la page s’ouvre ; BANNIR refuse tant qu’il n’y a pas **500 pièces = 3 bannissements** et propose : regarder des vidéos, contacter le dev (méthode premium) ou saisir le **code premium** (le même que « dev app piece », connu du développeur uniquement). Chaque ban consomme 1 crédit ; l’animation est simulée (aucun signalement réel à Meta).
 - **Récompenses** : solde en badge en haut à droite, pièces 🪙, présence quotidienne 7 jours, vidéo bonus +50 (3×/jour).
 - **Paramètres** : mise à jour, assistance, BAN WHATSAPP, langue, mode clair, notifications, partage, **Remerciements** (dev NatsuTech’s / Alva’sDev + équipe dev : Varnox Tech, Trashcore, James Dev), aide, **dev app piece** (code de sécurité → « get piece » : +500 pièces par clic, session seulement), confidentialité, à propos.
 - **Langues** : dictionnaires de 401 clés dans `ui-i18n.js` (fr/en/ar/es alignés) + packs partiels pt/ru/hi/zh/sw/ln (126 clés). Textes statiques : `data-i18n` dans `index.html` ; textes dynamiques : `L()` dans `app.js` / `t()` dans `ui.js`.

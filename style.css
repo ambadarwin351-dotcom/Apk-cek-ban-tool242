@@ -3340,3 +3340,49 @@ body:not(.light) #page-settings .row-chev { display: none; }
 /* Pied de page */
 body:not(.light) #page-settings .set-foot { color: #6f8194; background: #17212b; padding: 6px 20px 0; }
 body:not(.light) .tab-settings .spacer { height: 18px; }
+
+/* ==========================================================================
+   V20.7.2 — Second bouton « Signaler à WhatsApp » + feuille guide
+   ========================================================================== */
+.report-btn {
+  display: block;
+  width: 232px;
+  max-width: 100%;
+  height: auto;
+  min-height: 50px;
+  margin: 28px auto 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3ce07c, #1fb457);
+  color: #04240f;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  line-height: 1.2;
+  box-shadow: 0 4px 0 #0e7a39, 0 6px 14px rgba(0, 0, 0, .35);
+}
+.report-btn:active { transform: translateY(3px) scale(.98); box-shadow: 0 2px 0 #0e7a39, 0 4px 10px rgba(0, 0, 0, .3); }
+.report-hint {
+  margin: 12px auto 0;
+  max-width: 300px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #9aa4af;
+}
+body.light .report-hint { color: #5b6776; }
+
+.rep-num {
+  margin: 4px auto 12px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  color: var(--u-text);
+}
+.rep-wa { margin: 6px 0 14px; }
+.rep-steps { margin: 4px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+.rep-steps li { margin-bottom: 8px; }
+[dir="rtl"] .rep-steps { padding-left: 0; padding-right: 22px; }

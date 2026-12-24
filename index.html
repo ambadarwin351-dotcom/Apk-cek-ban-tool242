@@ -96,10 +96,10 @@
         </footer>
       </section>
 
-      <!-- ======================= BAN WHATS ======================= -->
+      <!-- ======================= BAN WHATSAPP ======================= -->
       <section class="page" id="page-ban" hidden>
         <div class="pg-head">
-          <h2 class="pg-title" data-i18n="banx.title">BAN WHATS 🩸</h2>
+          <h2 class="pg-title" data-i18n="banx.title">BAN WHATSAPP 🩸</h2>
           <p class="pg-sub" data-i18n="banx.sub">Entre un numéro WhatsApp et lance le script de bannissement.</p>
         </div>
 
@@ -119,6 +119,8 @@
           <button class="name-btn ban-btn" id="banBtn" type="button" data-i18n="banx.btn">BANNIR</button>
           <p class="ban-left" id="banLeft"><span data-i18n="banx.left">Bans restants dans ce portefeuille</span><b id="banLeftCount">0 / 3</b></p>
           <p class="ban-lock" id="banLockNote" data-i18n="banx.lockHint">Il faut 500 pièces (3 bans) ou un code premium pour bannir.</p>
+          <button class="name-btn report-btn" id="reportBtn" type="button" data-i18n="rep.btn">Signaler à WhatsApp</button>
+          <p class="report-hint" data-i18n="rep.hint">Si le BAN ne marche pas : guide officiel pour signaler ce numéro dans WhatsApp.</p>
         </div>
 
         <div class="spacer"></div>
@@ -210,7 +212,7 @@
           <button class="set-row qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour" data-i18n-aria="set.checkUpdate">
             <span class="row-ico ico-blue" data-icon="refresh"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.update">Mise à jour</span><span class="row-sub" data-i18n="set.updateSub">Vérifie si une nouvelle version est en ligne</span></span>
-            <span class="row-val q-badge" id="updateBadge" data-ver>V20.7.1</span>
+            <span class="row-val q-badge" id="updateBadge" data-ver>V20.7.2</span>
             <i class="q-spin" aria-hidden="true"></i>
             <span class="row-chev" data-icon="chev"></span>
           </button>
@@ -306,7 +308,7 @@
           <div class="set-row static">
             <span class="row-ico ico-gray" data-icon="tag"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.version">Version</span><span class="row-sub" data-i18n="set.versionSub">Version installée sur cet appareil</span></span>
-            <span class="row-val" id="verVal" data-ver>V20.7.1</span>
+            <span class="row-val" id="verVal" data-ver>V20.7.2</span>
           </div>
           <button class="set-row" type="button" data-sub="appinfo">
             <span class="row-ico ico-indigo" data-icon="info"></span>
@@ -341,13 +343,13 @@
           </span>
           <span class="tab-lbl" data-i18n="tab.home">Accueil</span>
         </button>
-        <button class="tab" type="button" data-tab="ban" aria-label="BAN WHATS">
+        <button class="tab" type="button" data-tab="ban" aria-label="BAN WHATSAPP">
           <span class="tab-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3 5 6v5.5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5V6l-7-3z"/><path d="m9.3 9.5 5.4 5.4M14.7 9.5l-5.4 5.4"/>
             </svg>
           </span>
-          <span class="tab-lbl">BAN WHATS</span>
+          <span class="tab-lbl">BAN WHATSAPP</span>
         </button>
         <button class="tab" type="button" data-tab="rewards" aria-label="Récompenses" data-i18n-aria="tab.rewards">
           <span class="tab-ico" aria-hidden="true">
@@ -474,7 +476,7 @@
     </div>
   </section>
 
-  <!-- Animation BAN WHATS (flip + journal + rapport Meta) -->
+  <!-- Animation BAN WHATSAPP (flip + journal + rapport Meta) -->
   <section class="ban-fx" id="banFx" hidden aria-live="polite">
     <div class="ban-fx-bg" aria-hidden="true"></div>
     <div class="ban-fx-core">
@@ -490,7 +492,7 @@
           </div>
         </div>
       </div>
-      <div class="ban-fx-title">BAN WHATS</div>
+      <div class="ban-fx-title">BAN WHATSAPP</div>
       <div class="ban-fx-sub" data-i18n="banx.fxSub">SCRIPT DE BANNISSEMENT · EN COURS</div>
       <div class="ban-fx-target" id="banFxTarget">+242 —</div>
       <div class="ban-fx-bar" aria-hidden="true"><i id="banFxBar"></i></div>

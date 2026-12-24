@@ -1,7 +1,7 @@
 /* dentsu_cek V20 — interface applicative (chargée après app.js)
  *
- *  - barre du bas HOME / BAN WHATS / REWARDS / SETTING
- *  - BAN WHATS : page dédiée (numéro + bouton BAN) + animation simulée
+ *  - barre du bas HOME / BAN WHATSAPP / REWARDS / SETTING
+ *  - BAN WHATSAPP : page dédiée (numéro + bouton BAN) + animation simulée
  *  - mode hors ligne : bandeau d'information quand le réseau manque
  *  - Rewards : solde de pièces, check-in quotidien 7 jours, vidéo bonus (+50 / jour)
  *  - Setting : actions rapides (Mise à jour, Dev support, BAN WHATSAPP), sous-pages
@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.1';
+  const APP_VERSION = 'V20.7.2';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -313,7 +313,7 @@
     updateTabAccess();
   }
 
-  // L'onglet BAN WHATS est toujours visible. La page n'est accessible qu'avec un compte
+  // L'onglet BAN WHATSAPP est toujours visible. La page n'est accessible qu'avec un compte
   // vérifié ; le bouton BANNIR refuse ensuite tant qu'il n'y a ni crédit ni 500 pièces.
   function banUsable() {
     return S.banCredits > 0;
@@ -823,7 +823,48 @@
     premTimers.push(setTimeout(() => { endPremium(true); }, 3100));
   }
 
-  /* ===================== BAN WHATS : page + animation (démonstration) =====================
+  /* ===================== Signaler un numéro à WhatsApp (guide officiel) =====================
+   * Proposé comme alternative honnête au BAN WHATSAPP (qui est une démonstration) :
+   * ouvre la discussion wa.me du numéro saisi et explique le blocage/signalement
+   * dans WhatsApp. Seul WhatsApp/Meta décide d’un blocage ou d’un bannissement. */
+  function waLink(full) {
+    const d = String(full || '').replace(/\D/g, '');
+    if (d.length < 8 || d.length > 15) return '';
+    return 'https://wa.me/' + d;
+  }
+
+  SHEETS.report = function () {
+    setSheetShell(t('rep.title'), sheetOpts);
+    const data = sheetOpts.data || {};
+    const body = sheetBody();
+    const link = waLink(data.full);
+    body.innerHTML =
+      '<div class="sh-hero">' +
+        '<div class="sh-ico red">' + IC.shield + '</div>' +
+        '<p class="sh-title">' + esc(t('rep.head')) + '</p>' +
+        '<p class="sh-p center">' + esc(t('rep.sub')) + '</p>' +
+      '</div>' +
+      (data.shown ? '<p class="rep-num" dir="ltr">+' + esc(data.shown) + '</p>' : '') +
+      (link
+        ? '<a class="sh-btn wa rep-wa" id="repWaBtn" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + IC.wa + '<span>' + esc(t('rep.open')) + '</span></a>'
+        : '<p class="sh-err center">' + esc(t('rep.bad')) + '</p>') +
+      '<ol class="sh-list rep-steps">' +
+        '<li>' + esc(t('rep.s1')) + '</li>' +
+        '<li>' + esc(t('rep.s2')) + '</li>' +
+        '<li>' + esc(t('rep.s3')) + '</li>' +
+        '<li>' + esc(t('rep.s4')) + '</li>' +
+      '</ol>' +
+      '<p class="sh-note">' + esc(t('rep.note')) + '</p>' +
+      '<button class="sh-btn ghost" type="button" id="repCloseBtn">' + esc(t('bc.ok')) + '</button>';
+    $('repCloseBtn').onclick = () => closeSheet();
+  };
+
+  function openReport() {
+    const p = banParse();
+    openSheet('report', { back: true, data: p.err ? { full: '', shown: '' } : { full: p.full, shown: p.shown } });
+  }
+
+  /* ===================== BAN WHATSAPP : page + animation (démonstration) =====================
    * L'animation est simulée de bout en bout : rien n'est envoyé à Meta et aucun numéro
    * n'est banni. Elle sert uniquement à montrer le déroulé (scan, signalement, script). */
   const banCc = $('banCc');
@@ -1648,7 +1689,7 @@
       ban.onclick = () => { if (premDone) endPremium(true); };
     }
 
-    // BAN WHATS : page dédiée (numéro + bouton BAN → animation simulée)
+    // BAN WHATSAPP : page dédiée (numéro + bouton BAN → animation simulée)
     if (banCc && banNum) {
       const digits = (el, max) => el.addEventListener('input', () => {
         el.value = el.value.replace(/\D/g, '').slice(0, max);
@@ -1667,6 +1708,8 @@
       banNum.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onBanGo(); } });
     }
     if (banGo) banGo.onclick = onBanGo;
+    const reportBtn = $('reportBtn');
+    if (reportBtn) reportBtn.onclick = openReport;
     const banFxClose = $('banFxClose');
     if (banFxClose) banFxClose.onclick = () => leaveBanFx();
     const banFxReload = $('banFxReload');
