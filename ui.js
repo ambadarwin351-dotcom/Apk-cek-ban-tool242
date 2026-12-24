@@ -3,7 +3,7 @@
  *  - barre du bas HOME / BAN WHATS / REWARDS / SETTING
  *  - BAN WHATS : page dédiée (numéro + bouton BAN) + animation simulée
  *  - mode hors ligne : bandeau d'information quand le réseau manque
- *  - Rewards : solde de pièces, check-in quotidien 7 jours, vidéo bonus (+100 / jour)
+ *  - Rewards : solde de pièces, check-in quotidien 7 jours, vidéo bonus (+50 / jour)
  *  - Setting : actions rapides (Mise à jour, Dev support, BAN WHATSAPP), sous-pages
  *  - Login local, thème clair/sombre, notifications, 4 langues (fr, en, ar RTL, es)
  *  - BAN WHATSAPP 🩸 débloqué avec 500 pièces
@@ -12,12 +12,12 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.0';
+  const APP_VERSION = 'V20.7.1';
 
   /* ===================== Configuration ===================== */
-  // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
+  // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
   const REWARD_VIDEO_URL = 'https://files.catbox.moe/nr9siz.mp4';
-  const VIDEO_REWARD = 100;            // pièces par vidéo
+  const VIDEO_REWARD = 50;            // pièces par vidéo
   const VIDEO_DAILY_MAX = 3;           // vidéos bonus par jour
 
   const CHECKIN_REWARDS = [20, 25, 30, 35, 45, 60, 100];
@@ -1002,7 +1002,7 @@
     document.body.classList.toggle('is-offline', off);
   }
 
-  /* ===================== Vidéo bonus (+100) ===================== */
+  /* ===================== Vidéo bonus (+50) ===================== */
   const videoWrap = $('videoWrap');
   const videoBody = $('videoBody');
   let videoState = null;   // { granted, ended }

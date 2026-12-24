@@ -3254,3 +3254,89 @@ body.light .bc-import { color: #6d28d9 !important; background: rgba(109, 40, 217
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* ==========================================================================
+   V20.7.1 — Paramètres mode sombre : style Telegram X (liste plate, fond
+   bleu nuit, aucune carte arrondie, icônes grises sans carré, pas de chevrons).
+   Le mode clair garde les cartes blanches.
+   ========================================================================== */
+html:not(.light) body.tab-settings { background: #17212b; }
+body:not(.light).tab-settings .tabbar {
+  background: rgba(23, 33, 43, .96);
+  border-top-color: rgba(255, 255, 255, .06);
+}
+body:not(.light).tab-settings .set-head { background: rgba(23, 33, 43, .97); }
+body:not(.light) #page-settings { padding: 0 0 6px; }
+body:not(.light) #page-settings .set-title { color: #fff; font-size: 21px; font-weight: 700; }
+body:not(.light) #page-settings .set-back { color: #fff; }
+
+/* Bandeaux de section (plus sombres, pleine largeur) */
+body:not(.light) #page-settings .set-sec {
+  margin: 10px 0 4px;
+  padding: 14px 22px 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .9px;
+  color: #7d8f9f;
+  background: #131c25;
+}
+body:not(.light) #page-settings .set-sec:first-of-type { margin-top: 0; padding-top: 10px; }
+
+/* Groupes : aucune carte, aucune bordure, aucun arrondi, aucune ombre */
+body:not(.light) #page-settings .set-group,
+body:not(.light) #page-settings .set-group:hover {
+  background: #1e2c3a;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Lignes plates façon Telegram */
+body:not(.light) #page-settings .set-row,
+body:not(.light) #page-settings .set-row.qbtn {
+  position: relative;
+  min-height: 74px;
+  padding: 12px 16px 12px 20px;
+  gap: 22px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+body:not(.light) #page-settings .set-row + .set-row { border-top: 0; }
+/* Séparateur fin aligné sur le texte, comme Telegram */
+body:not(.light) #page-settings .set-row + .set-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 68px;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, .07);
+}
+body:not(.light) #page-settings .set-row:active { background: rgba(255, 255, 255, .05); }
+body:not(.light) #page-settings .set-row.static:active { background: transparent; }
+
+/* Icônes : grises, plates, sans carré */
+body:not(.light) #page-settings .row-ico,
+body:not(.light) #page-settings .row-ico[class*="ico-"] {
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  background: transparent;
+  color: #8a9aa9;
+  box-shadow: none;
+}
+body:not(.light) #page-settings .row-ico svg { width: 24px; height: 24px; }
+
+/* Textes */
+body:not(.light) #page-settings .row-lbl { color: #fff; font-size: 18px; font-weight: 500; letter-spacing: 0; }
+body:not(.light) #page-settings .row-sub { color: #7d8f9f; font-size: 13.5px; line-height: 1.35; }
+body:not(.light) #page-settings .row-val,
+body:not(.light) #page-settings .set-row .q-badge { color: #8a9aa9; font-size: 15px; font-weight: 400; }
+
+/* Pas de chevrons */
+body:not(.light) #page-settings .row-chev { display: none; }
+
+/* Pied de page */
+body:not(.light) #page-settings .set-foot { color: #6f8194; background: #17212b; padding: 6px 20px 0; }
+body:not(.light) .tab-settings .spacer { height: 18px; }
