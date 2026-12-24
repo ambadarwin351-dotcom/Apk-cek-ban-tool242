@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.4';
+  const APP_VERSION = 'V20.7.5';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
