@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.6';
+  const APP_VERSION = 'V20.7.7';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -402,6 +402,21 @@
   const PAGES = { home: 'page-home', ban: 'page-ban', rewards: 'page-rewards', settings: 'page-settings' };
   let currentTab = 'home';
 
+  // Spotlight (V20.7.7) : halo lumineux rond qui glisse vers l'onglet actif.
+  function moveTabGlow() {
+    const glow = $('tabGlow');
+    const bar = document.querySelector('.tabbar-in');
+    const active = document.querySelector('#tabbar .tab.is-active');
+    if (!glow || !bar || !active) return;
+    const br = bar.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    if (!br.width || !ar.width) return;
+    const x = ar.left - br.left + ar.width / 2;
+    const y = ar.top - br.top + ar.height / 2;
+    glow.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+    glow.classList.add('on');
+  }
+
   function showTab(name, opts) {
     if (!PAGES[name]) name = 'home';
     // L'onglet BAN est visible, mais la page demande d'abord un compte vérifié.
@@ -416,6 +431,7 @@
       b.classList.toggle('is-active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    moveTabGlow();
     const m = $('menu');
     if (m) m.hidden = true;
     // Le bouton Login n'apparaît en haut à droite que sur la page Setting.
@@ -1710,6 +1726,12 @@
     document.querySelectorAll('#tabbar .tab').forEach((b) => {
       b.addEventListener('click', () => showTab(b.getAttribute('data-tab')));
     });
+    // Spotlight : halo recalculé après rotation / redimensionnement.
+    let glowRaf = null;
+    window.addEventListener('resize', () => {
+      if (glowRaf) cancelAnimationFrame(glowRaf);
+      glowRaf = requestAnimationFrame(moveTabGlow);
+    });
 
     const balEarn = $('balEarnBtn');
     if (balEarn) balEarn.onclick = () => openVideo();
@@ -1848,6 +1870,7 @@
     paintNotif();
     paintLoginButton();
     showTab('home');
+    requestAnimationFrame(moveTabGlow);
 
     // Hors ligne : bandeau visible dès que le réseau manque, masqué dès qu'il revient.
     paintOffline();

@@ -3409,3 +3409,65 @@ body:not(.light) .menu button { color: #fff; }
 body:not(.light) .menu button:active { background: rgba(255,255,255,.05); }
 body:not(.light) .report-hint { color: #7d8f9f; }
 body:not(.light) [dir="rtl"] .sh-list, body:not(.light) [dir="rtl"] .rep-steps { padding-left: 0; padding-right: 22px; }
+
+/* ==========================================================================
+   V20.7.7 — Barre d'onglets « Spotlight » (modèle 5 de la capture)
+   Pilule arrondie bleu nuit translucide comme sur la capture ; un halo
+   lumineux ROND (spotlight) glisse en douceur vers l'onglet cliqué
+   (transform piloté par ui.js : moveTabGlow). Mode clair : halo adapté.
+   ========================================================================== */
+.tabbar {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-top: 0;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.tabbar-in {
+  pointer-events: auto;
+  position: relative;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 7px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(30,44,58,.92), rgba(19,28,37,.94));
+  border: 1px solid rgba(94,234,212,.20);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+/* Halo lumineux rond qui suit l'onglet actif */
+.tab-glow {
+  position: absolute;
+  top: 50%; left: 0;
+  width: 56px; height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(94,234,212,.55) 0%, rgba(45,212,191,.28) 38%, rgba(45,212,191,0) 70%);
+  box-shadow: 0 0 18px rgba(45,212,191,.45), inset 0 0 12px rgba(94,234,212,.35);
+  opacity: 0;
+  transform: translate3d(0,-50%,0) scale(.6);
+  transition: transform .55s cubic-bezier(.34,1.45,.5,1), opacity .3s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.tab-glow.on { opacity: 1; }
+.tabbar-in .tab { z-index: 1; border-radius: 999px; }
+.tabbar-in .tab.is-active::before { content: none; }
+.tabbar-in .tab.is-active { color: #5eead4; }
+.tabbar-in .tab.is-active .tab-ico { filter: drop-shadow(0 0 9px rgba(94,234,212,.75)); }
+body.light .tabbar { background: transparent; border-top: 0; }
+body.light .tabbar-in {
+  background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(240,244,248,.92));
+  border-color: rgba(13,148,136,.25);
+  box-shadow: 0 10px 26px rgba(15,23,42,.14), inset 0 1px 0 rgba(255,255,255,.8);
+}
+body.light .tab-glow {
+  background: radial-gradient(circle, rgba(45,212,191,.38) 0%, rgba(45,212,191,.16) 42%, rgba(45,212,191,0) 70%);
+  box-shadow: 0 0 16px rgba(45,212,191,.30), inset 0 0 10px rgba(45,212,191,.22);
+}
+body.light .tabbar-in .tab.is-active { color: #0d9488; }
+body.light .tabbar-in .tab.is-active .tab-ico { filter: drop-shadow(0 0 8px rgba(13,148,136,.45)); }
+body:not(.light).tab-settings .tabbar { background: transparent; border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .tab-glow { transition: none; } }
