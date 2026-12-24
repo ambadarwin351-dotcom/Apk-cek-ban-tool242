@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.6.0';
+  const APP_VERSION = 'V20.7.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+100) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -33,8 +33,14 @@
   const LANG_NAMES = {
     fr: { flag: '🇫🇷', label: 'Français' },
     en: { flag: '🇬🇧', label: 'English' },
-    ar: { flag: '🇸🇦', label: 'العربية' },
+    pt: { flag: '🇧🇷', label: 'Português' },
     es: { flag: '🇪🇸', label: 'Español' },
+    ar: { flag: '🇸🇦', label: 'العربية' },
+    ru: { flag: '🇷🇺', label: 'Русский' },
+    hi: { flag: '🇮🇳', label: 'हिन्दी' },
+    zh: { flag: '🇨🇳', label: '中文' },
+    sw: { flag: '🇹🇿', label: 'Kiswahili' },
+    ln: { flag: '🇨🇬', label: 'Lingála' },
   };
 
   /* ===================== État local ===================== */
@@ -42,7 +48,7 @@
   const DEFAULTS = {
     coins: 0, streak: 0, lastCheckin: '', videoDate: '', videoCount: 0,
     lang: 'fr', theme: 'dark', notif: false, user: null,
-    langChosen: false, banCredits: 0,
+    langChosen: false, banCredits: 0, bcastSeen: '',
   };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -78,6 +84,8 @@
   function t(key, vars) {
     const dict = I18N[LANG] || I18N.fr || {};
     let s = dict[key];
+    // Langues partielles (pt, ru, hi, zh, sw, ln…) : repli sur l'anglais puis le français.
+    if (s == null && I18N.en) s = I18N.en[key];
     if (s == null) s = (I18N.fr || {})[key];
     if (s == null) return key;
     if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
@@ -415,6 +423,12 @@
     $('sheet').hidden = true;
     $('sheetBody').innerHTML = '';
     if (opts.onClose) { try { opts.onClose(); } catch (e) {} }
+    // Un broadcast reçu pendant qu'une feuille était ouverte s'affiche juste après.
+    if (bcPending && !currentSheet) {
+      const pending = bcPending;
+      bcPending = null;
+      setTimeout(() => { if (!currentSheet) showBroadcast(pending); }, 360);
+    }
   }
 
   function runSheetCleanup() {
@@ -1205,7 +1219,8 @@
           '<p class="sh-title">' + esc(t('dev.title')) + '</p>' +
           '<p class="sh-p center">' + esc(t('dev.getSub')) + '</p>' +
         '</div>' +
-        '<button class="sh-btn gold" type="button" id="devGetBtn">' + esc(t('dev.get')) + '</button>' +
+        '<button class="sh-btn gold" type="button" id="devGetBtn">' + IC.crown + '<span>' + esc(t('dev.get')) + '</span></button>' +
+        '<button class="sh-btn bcast" type="button" id="devBcastBtn">' + IC.bell + '<span>' + esc(t('dev.broadcast')) + '</span></button>' +
         '<p class="sh-note">' + esc(t('dev.sessionNote')) + '</p>';
       $('devGetBtn').onclick = () => {
         S.coins = Math.max(0, Math.floor(S.coins + DEV_PIECE_GAIN));
@@ -1214,6 +1229,7 @@
         bumpBalance();
         notify(t('dev.added'));
       };
+      $('devBcastBtn').onclick = () => { bcImage = ''; openSheet('broadcast', { back: true }); };
       return;
     }
 
@@ -1244,6 +1260,192 @@
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); } });
     setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
   };
+
+  /* ===================== Broadcast (messages du développeur) =====================
+   * Le développeur (dev app piece → BROADCAST) envoie un texte + image éventuelle.
+   * Le message est stocké par le bot Railway ; l'app le récupère via /api/broadcast,
+   * l'affiche en feuille de message et envoie aussi une notification système si
+   * les notifications sont activées. Sans autorisation, la feuille s'affiche
+   * quand même à l'ouverture de l'app. */
+  let bcImage = '';
+  let bcBusy = false;
+  let bcLastFetch = 0;
+  let bcPending = null;
+
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('bad_image')); return; }
+      if (file.size > 8 * 1024 * 1024) { reject(new Error('image_too_large')); return; }
+      const fr = new FileReader();
+      fr.onerror = () => reject(new Error('bad_image'));
+      fr.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('bad_image'));
+        img.onload = () => {
+          try {
+            const nw = img.naturalWidth || 900;
+            const nh = img.naturalHeight || 600;
+            const scale = Math.min(1, 900 / nw);
+            const w = Math.max(1, Math.round(nw * scale));
+            const h = Math.max(1, Math.round(nh * scale));
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            const cx = cv.getContext('2d');
+            cx.fillStyle = '#ffffff';
+            cx.fillRect(0, 0, w, h);
+            cx.drawImage(img, 0, 0, w, h);
+            let url = cv.toDataURL('image/jpeg', 0.82);
+            if (url.length > 2400000) url = cv.toDataURL('image/jpeg', 0.6);
+            if (url.length > 2600000) { reject(new Error('image_too_large')); return; }
+            resolve(url);
+          } catch (e) { reject(new Error('bad_image')); }
+        };
+        img.src = String(fr.result || '');
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  SHEETS.broadcast = function () {
+    setSheetShell(t('bc.title'), sheetOpts);
+    const body = sheetBody();
+    const imgIco = svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/>');
+    body.innerHTML =
+      '<div class="sh-hero">' +
+        '<div class="sh-ico gold">' + IC.bell + '</div>' +
+        '<p class="sh-p center">' + esc(t('bc.sub')) + '</p>' +
+      '</div>' +
+      '<div class="sh-field">' +
+        '<label for="bcText">' + esc(t('bc.textLabel')) + '</label>' +
+        '<textarea id="bcText" class="sh-textarea" rows="5" maxlength="1500" dir="auto" placeholder="' + esc(t('bc.textPh')) + '"></textarea>' +
+      '</div>' +
+      '<div class="sh-field bc-field-img">' +
+        '<label>' + esc(t('bc.imgLabel')) + '</label>' +
+        '<input id="bcFile" class="bc-file" type="file" accept="image/*">' +
+        '<label class="bc-import" for="bcFile">' + imgIco + '<span>' + esc(t('bc.imgPick')) + '</span></label>' +
+        '<div class="bc-prev" id="bcPrev" hidden>' +
+          '<img id="bcPrevImg" alt="">' +
+          '<button class="bc-del" type="button" id="bcImgDel" aria-label="' + esc(t('bc.imgRemove')) + '">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="sh-err" id="bcErr" role="alert"></p>' +
+      '<button class="sh-btn bcast" type="button" id="bcSend">' + esc(t('bc.send')) + '</button>' +
+      '<p class="sh-note">' + esc(t('bc.note')) + '</p>';
+    const textEl = $('bcText');
+    const fileEl = $('bcFile');
+    const prev = $('bcPrev');
+    const prevImg = $('bcPrevImg');
+    const errEl = $('bcErr');
+    const sendBtn = $('bcSend');
+    if (bcImage) { prev.hidden = false; prevImg.src = bcImage; }
+    fileEl.onchange = () => {
+      const f = fileEl.files && fileEl.files[0];
+      if (!f) return;
+      errEl.textContent = '';
+      shrinkImage(f).then((url) => {
+        bcImage = url;
+        prevImg.src = url;
+        prev.hidden = false;
+      }).catch((e) => {
+        fileEl.value = '';
+        errEl.textContent = t((e && e.message === 'image_too_large') ? 'bc.errImgBig' : 'bc.errImg');
+      });
+    };
+    $('bcImgDel').onclick = () => { bcImage = ''; fileEl.value = ''; prev.hidden = true; prevImg.removeAttribute('src'); };
+    sendBtn.onclick = () => {
+      if (sendBtn.disabled) return;
+      const text = textEl.value.trim();
+      if (!text) { errEl.textContent = t('bc.errText'); textEl.focus(); return; }
+      errEl.textContent = '';
+      sendBtn.disabled = true;
+      sendBtn.textContent = t('bc.sending');
+      apiPost('api/broadcast', { code: DEV_PIECE_CODE, text: text, image: bcImage || undefined }).then((r) => {
+        if (!currentSheet) return;
+        if (r && r.ok === true) {
+          if (r.item && r.item.id) { S.bcastSeen = r.item.id; save(); }
+          bcImage = '';
+          notify(t('bc.sent'));
+          closeSheet();
+          return;
+        }
+        sendBtn.disabled = false;
+        sendBtn.textContent = t('bc.send');
+        const e = r && r.error;
+        if (e === 'bad_code') errEl.textContent = t('dev.wrong');
+        else if (e === 'text_too_long') errEl.textContent = t('bc.errLong');
+        else if (e === 'image_too_large') errEl.textContent = t('bc.errImgBig');
+        else if (e === 'bad_image') errEl.textContent = t('bc.errImg');
+        else if (e === 'bad_text') errEl.textContent = t('bc.errText');
+        else errEl.textContent = t('bc.errSend');
+      });
+    };
+  };
+
+  function bcDate(at) {
+    try {
+      const d = new Date(Number(at) || Date.now());
+      return d.toLocaleDateString() + ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    } catch (e) { return ''; }
+  }
+
+  SHEETS.broadcastView = function () {
+    setSheetShell(t('bc.inTitle'), sheetOpts);
+    const it = sheetOpts.data || {};
+    const body = sheetBody();
+    body.innerHTML =
+      '<div class="sh-hero">' +
+        '<span class="acc-step-tag">' + esc(t('bc.inTag')) + '</span>' +
+        '<div class="sh-ico gold">' + IC.bell + '</div>' +
+        '<p class="sh-title">dentsu_cek</p>' +
+        '<p class="sh-hint center">' + esc(bcDate(it.at)) + '</p>' +
+      '</div>' +
+      (it.image ? '<div class="bc-pic"><img src="' + esc(it.image) + '" alt=""></div>' : '') +
+      '<p class="sh-p bc-msg" dir="auto">' + esc(it.text || '').replace(/\n/g, '<br>') + '</p>' +
+      '<button class="sh-btn" type="button" id="bcOkBtn">' + esc(t('bc.ok')) + '</button>';
+    $('bcOkBtn').onclick = () => closeSheet();
+  };
+
+  function bcSystemNotify(it) {
+    try {
+      if (!S.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const opts = {
+        body: String(it.text || '').slice(0, 200),
+        icon: 'icons/icon-192-v19.png',
+        badge: 'icons/icon-192-v19.png',
+        tag: 'dentsu_cek_bc_' + it.id,
+      };
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then((reg) => { try { reg.showNotification('dentsu_cek', opts); } catch (e) {} }).catch(() => {});
+        return;
+      }
+      new Notification('dentsu_cek', opts);
+    } catch (e) {}
+  }
+
+  function showBroadcast(it) {
+    if (!it || !it.id) return;
+    if (currentSheet || banDoneShown) { bcPending = it; return; }
+    const fx = $('banFx'); if (fx && !fx.hidden) { bcPending = it; return; }
+    openSheet('broadcastView', { back: false, data: { id: it.id, text: it.text, image: it.image || '', at: it.at } });
+  }
+
+  function checkBroadcast() {
+    if (bcBusy || navigator.onLine === false) return;
+    const now = Date.now();
+    if (now - bcLastFetch < 15000) return;
+    bcBusy = true;
+    bcLastFetch = now;
+    fetch('api/broadcast', { cache: 'no-store' }).then((r) => r.json().catch(() => null)).then((d) => {
+      bcBusy = false;
+      if (!d || d.ok !== true || !d.item || !d.item.id) return;
+      if (d.item.id === S.bcastSeen) return;
+      const it = d.item;
+      S.bcastSeen = it.id;
+      save();
+      bcSystemNotify(it);
+      showBroadcast(it);
+    }).catch(() => { bcBusy = false; });
+  }
 
   /* ===================== Partage ===================== */
   async function shareApp() {
@@ -1283,6 +1485,7 @@
     S.theme = light ? 'light' : 'dark';
     save();
     document.body.classList.toggle('light', light);
+    document.documentElement.classList.toggle('light', light);
     const sw = $('themeSwitch');
     if (sw) sw.setAttribute('aria-checked', light ? 'true' : 'false');
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -1508,6 +1711,14 @@
     paintOffline();
     window.addEventListener('online', paintOffline);
     window.addEventListener('offline', paintOffline);
+
+    // Broadcast : message du développeur affiché à l'ouverture, puis vérifié régulièrement
+    // (et au retour au premier plan / au retour du réseau).
+    setTimeout(checkBroadcast, 1800);
+    setInterval(checkBroadcast, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBroadcast(); });
+    window.addEventListener('focus', checkBroadcast);
+    window.addEventListener('online', () => { bcLastFetch = 0; checkBroadcast(); });
 
     // Le bouton BAN WHATSAPP de Setting est piloté ici : compte obligatoire, puis recharge ou page BAN.
     const banBtn = document.getElementById('banWaBtn');

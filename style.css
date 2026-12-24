@@ -3054,3 +3054,203 @@ body.light .it-tag.fx-circle { background: rgba(109, 40, 217, .1); color: #5b21b
   color: var(--u-gold, #f5c542);
   opacity: .9;
 }
+
+/* ==========================================================================
+   V20.7.0 — corrections & lisibilité
+   1) Fond clair : html ET body peints en #f3f5f7 (fini le bas noir sous l’app).
+   2) Paramètres : cartes blanches arrondies, icônes carrées sombres, textes
+      plus grands (comme la capture).
+   3) Écritures et icônes légèrement agrandies dans toute l’app.
+   4) Broadcast : formulaire (texte + image) et feuille de lecture.
+   ========================================================================== */
+html.light,
+html.light body { background: #f3f5f7; }
+
+/* 2) Paramètres (style capture) */
+#page-settings { padding: 0 14px 4px; }
+.set-title { font-size: 20px; font-weight: 800; letter-spacing: -.2px; }
+#page-settings .set-title { font-size: 20px; }
+#page-settings .set-sec {
+  margin: 22px 10px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  color: #6b7280;
+}
+body.light #page-settings .set-sec { color: #6b7280; }
+#page-settings .set-group,
+body.light #page-settings .set-group {
+  border-radius: 22px;
+  border: 1px solid rgba(15, 23, 42, .05);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .05);
+}
+body:not(.light) #page-settings .set-group {
+  background: #14161a;
+  border-color: rgba(255, 255, 255, .06);
+  box-shadow: none;
+}
+#page-settings .set-row,
+#page-settings .set-row.qbtn {
+  min-height: 72px;
+  padding: 12px 14px;
+  gap: 14px;
+  font-size: 17px;
+}
+body.light #page-settings .set-row + .set-row { border-top-color: rgba(15, 23, 42, .07); }
+#page-settings .row-ico,
+body.light #page-settings .row-ico,
+#page-settings .row-ico[class*="ico-"] {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #1c1c1e;
+  color: #fff;
+  box-shadow: none;
+}
+#page-settings .row-ico svg { width: 20px; height: 20px; }
+#page-settings .row-txt { gap: 3px; }
+#page-settings .row-lbl {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.1px;
+  color: var(--u-text);
+}
+#page-settings .row-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: #7b8494;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+body:not(.light) #page-settings .row-sub { color: #6f7580; }
+#page-settings .row-val,
+#page-settings .set-row .q-badge {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #8a9099;
+  background: transparent;
+  padding: 0;
+}
+#page-settings .row-chev { color: #b3b8c0; }
+#page-settings .row-chev svg { width: 19px; height: 19px; }
+body:not(.light) #page-settings .row-chev { color: #5f6570; }
+#page-settings .set-foot {
+  margin: 26px 0 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #8a9099;
+}
+#page-settings .set-row .switch { transform: scale(1.06); }
+
+/* 3) Lisibilité générale (tailles modérément augmentées) */
+.tab { font-size: 12.5px; }
+.tab .tab-ico svg { width: 26px; height: 26px; }
+.sh-title { font-size: 19px; }
+.sh-p { font-size: 14px; line-height: 1.62; }
+.sh-note { font-size: 12px; line-height: 1.55; }
+.sh-field label { font-size: 12.5px; letter-spacing: .3px; }
+.sh-field input { font-size: 15.5px; }
+.sh-err { font-size: 12.5px; }
+.sh-btn { min-height: 50px; font-size: 14.5px; }
+.sh-btn svg { width: 19px; height: 19px; }
+.row-ico svg { width: 18px; height: 18px; }
+.langpick-sub { font-size: 12.5px; }
+.lp-txt b { font-size: 14.5px; }
+.lp-txt small { font-size: 11px; }
+.langpick-note { font-size: 11.5px; }
+.langpick-grid { max-height: 56dvh; overflow-y: auto; padding: 2px; }
+
+/* 4) Broadcast */
+.sh-btn.bcast {
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(109, 40, 217, .3);
+}
+.sh-btn.bcast + .sh-btn.bcast { margin-top: 10px; }
+.sh-field .sh-textarea {
+  display: block;
+  width: 100%;
+  min-height: 118px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: #15181d;
+  color: var(--u-text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+.sh-field .sh-textarea:focus { border-color: var(--u-green); }
+body.light .sh-field .sh-textarea { background: #f3f5f8; border-color: rgba(15, 23, 42, .1); color: #111827; }
+.bc-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.bc-import {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  margin: 0 !important;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(139, 92, 246, .55);
+  background: rgba(139, 92, 246, .1);
+  color: #c4b5fd !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  cursor: pointer;
+}
+body.light .bc-import { color: #6d28d9 !important; background: rgba(109, 40, 217, .07); }
+.bc-import svg { width: 19px; height: 19px; }
+.bc-import:active { transform: scale(.98); }
+.bc-prev {
+  position: relative;
+  margin: 10px 0 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: #0f1115;
+}
+.bc-prev[hidden] { display: none; }
+.bc-prev img { display: block; width: 100%; max-height: 240px; object-fit: contain; }
+.bc-del {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .68);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bc-pic {
+  margin: 4px 0 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0f1115;
+  border: 1px solid var(--u-line);
+}
+.bc-pic img { display: block; width: 100%; max-height: 46dvh; object-fit: contain; }
+.bc-pic[hidden] { display: none; }
+.sh-p.bc-msg {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--u-card2);
+  border: 1px solid var(--u-line);
+  color: var(--u-text);
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

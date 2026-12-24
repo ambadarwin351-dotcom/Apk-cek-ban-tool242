@@ -317,13 +317,15 @@ function secretOk(req) {
   return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
 }
 
-function readJson(req) {
+function readJson(req, maxBytes) {
+  const limit = maxBytes || 4096;
   return new Promise((resolve) => {
     let raw = '';
     let tooBig = false;
     req.on('data', (chunk) => {
+      if (tooBig) return;
       raw += chunk;
-      if (raw.length > 4096) { tooBig = true; req.destroy(); }
+      if (raw.length > limit) { tooBig = true; raw = ''; }
     });
     req.on('end', () => {
       if (tooBig) return resolve(null);
@@ -331,6 +333,26 @@ function readJson(req) {
     });
     req.on('error', () => resolve(null));
   });
+}
+
+/* ---------------- Broadcasts (messages envoyés depuis l'app admin) ----------------
+ * Stockés dans AUTH_DIR/broadcasts.json (volume Railway), les 20 derniers.
+ * L'app les récupère via /api/broadcast (Vercel) et affiche le dernier non vu. */
+const BROADCASTS_FILE = path.join(AUTH_DIR, 'broadcasts.json');
+let broadcasts = [];
+
+function loadBroadcasts() {
+  try {
+    const o = JSON.parse(fs.readFileSync(BROADCASTS_FILE, 'utf8'));
+    if (Array.isArray(o)) broadcasts = o.filter((b) => b && typeof b.id === 'string' && typeof b.text === 'string');
+  } catch (e) { broadcasts = []; }
+}
+
+function saveBroadcasts() {
+  try {
+    fs.mkdirSync(AUTH_DIR, { recursive: true });
+    fs.writeFileSync(BROADCASTS_FILE, JSON.stringify(broadcasts));
+  } catch (e) { log('broadcast: enregistrement impossible'); }
 }
 
 const ERROR_STATUS = {
@@ -399,8 +421,40 @@ const server = http.createServer(async (req, res) => {
       botUsername: tgUsername || TG_FALLBACK_USERNAME || null,
       pendingCodes: store.size,
       telegramLinked: Object.keys(tgLinks).length,
+      broadcasts: broadcasts.length,
       wa: wa.statusInfo(),
     });
+  }
+
+  if (route === '/broadcast' || route === '/broadcast/latest') {
+    if (!BOT_SECRET) return json(res, 503, { ok: false, error: 'bot_not_configured' });
+    if (!secretOk(req)) return json(res, 401, { ok: false, error: 'unauthorized' });
+    if (req.method === 'GET' && route === '/broadcast/latest') {
+      const item = broadcasts.length ? broadcasts[broadcasts.length - 1] : null;
+      return json(res, 200, { ok: true, item });
+    }
+    if (req.method === 'POST' && route === '/broadcast') {
+      const body = await readJson(req, 3200 * 1024);
+      if (!body || typeof body !== 'object') return json(res, 400, { ok: false, error: 'bad_json' });
+      const text = String(body.text == null ? '' : body.text).trim();
+      if (!text) return json(res, 400, { ok: false, error: 'bad_text' });
+      if (text.length > 1500) return json(res, 400, { ok: false, error: 'text_too_long' });
+      let image = '';
+      if (body.image) {
+        if (typeof body.image !== 'string' || !/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(body.image)) {
+          return json(res, 400, { ok: false, error: 'bad_image' });
+        }
+        if (body.image.length > 2_600_000) return json(res, 413, { ok: false, error: 'image_too_large' });
+        image = body.image;
+      }
+      const item = { id: Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), text, image, at: Date.now() };
+      broadcasts.push(item);
+      if (broadcasts.length > 20) broadcasts = broadcasts.slice(-20);
+      saveBroadcasts();
+      log('broadcast enregistré (' + text.length + ' car., image ' + (image ? 'oui' : 'non') + ')');
+      return json(res, 200, { ok: true, item: { id: item.id, text: item.text, image: item.image, at: item.at } });
+    }
+    return json(res, 405, { ok: false, error: 'method_not_allowed' });
   }
 
   if (req.method === 'POST' && (route === '/code/send' || route === '/code/verify')) {
@@ -431,6 +485,7 @@ async function main() {
   log('AUTH_DIR = ' + AUTH_DIR);
 
   loadTgLinks();
+  loadBroadcasts();
   server.listen(PORT, '0.0.0.0', () => log('HTTP en écoute sur le port ' + PORT));
 
   wa.resume().catch((e) => log('wa: ' + ((e && e.message) || 'erreur')));

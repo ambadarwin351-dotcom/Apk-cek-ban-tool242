@@ -76,11 +76,12 @@ class WhatsAppService {
 
   /* ------------------------------ auth ------------------------------ */
   wipeAuth() {
-    // Efface la session WhatsApp mais garde tg-links.json (liens numéro → discussion Telegram).
+    // Efface la session WhatsApp mais garde tg-links.json (numéro → discussion Telegram)
+    // et broadcasts.json (messages envoyés depuis l'app).
     try {
       fs.mkdirSync(this.authDir, { recursive: true });
       for (const name of fs.readdirSync(this.authDir)) {
-        if (name === 'tg-links.json') continue;
+        if (name === 'tg-links.json' || name === 'broadcasts.json') continue;
         try { fs.rmSync(path.join(this.authDir, name), { recursive: true, force: true }); } catch (e) {}
       }
     } catch (e) {}

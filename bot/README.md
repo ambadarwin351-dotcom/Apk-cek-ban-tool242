@@ -51,6 +51,7 @@ Dans Vercel → projet **dentsu-cek** → **Settings → Environment Variables**
 | --- | --- |
 | `BOT_URL` | l’URL Railway, sans `/` final (ex. `https://xxxx.up.railway.app`) |
 | `BOT_SHARED_SECRET` | **exactement** le même secret que sur Railway |
+| `BROADCAST_CODE` | facultatif : code admin exigé par `POST /api/broadcast` (par défaut le code « dev app piece ») |
 
 Puis **Redeploy** le projet Vercel.
 
@@ -89,10 +90,24 @@ Toutes exigent l’en-tête `x-bot-secret: <BOT_SHARED_SECRET>`.
   → `{ ok: true }`
   ou `{ ok: false, error }` avec `error` parmi :
   `bad_phone`, `bad_code_format`, `no_code`, `expired`, `bad_code` (+ `attemptsLeft`), `too_many_attempts`.
-- `GET /health` → état du bot (`botUsername`, `telegramLinked`, `pendingCodes`) et de la session WhatsApp (aucun secret).
+- `POST /broadcast` `{ "text": "…", "image": "data:image/jpeg;base64,…"? }`
+  → `{ ok: true, item: { id, text, image, at } }` ; texte ≤ 1500 caractères, image optionnelle
+  (png/jpeg/webp/gif, ≤ 2 600 000 caractères). Les 20 derniers messages sont gardés dans
+  `AUTH_DIR/broadcasts.json` (volume Railway, préservé par `wipeAuth`).
+  Erreurs : `bad_json`, `bad_text`, `text_too_long`, `bad_image`, `image_too_large`.
+- `GET /broadcast/latest` → `{ ok: true, item: { id, text, image, at } | null }`
+  (dernier message envoyé depuis l’app ; c’est `/api/broadcast` côté Vercel qui l’expose).
+- `GET /health` → état du bot (`botUsername`, `telegramLinked`, `pendingCodes`, `broadcasts`) et de la session WhatsApp (aucun secret).
 
 `/api/send-code` côté Vercel relaie uniquement `ok`, `expiresIn`, `via`, `needStart`, `tgUrl`
 (validé `https://t.me/<bot>?start=<jeton>`) et `error`/`retryAfter`.
+
+`/api/broadcast` côté Vercel : `GET` public → dernier message (ou `item: null`) ; `POST`
+`{ code, text, image? }` réservé au développeur (code comparé à `BROADCAST_CODE`, 403 `bad_code`
+sinon). L’app interroge `GET /api/broadcast` à l’ouverture puis toutes les 60 s et affiche le
+message tant que l’utilisateur ne l’a pas vu ; si les notifications sont activées, une
+notification système est aussi envoyée. Sans autorisation de notification, le message apparaît
+à l’ouverture de l’app (pas de push en arrière-plan app fermée).
 
 ## Message Telegram envoyé
 
