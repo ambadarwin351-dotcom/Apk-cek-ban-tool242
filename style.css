@@ -1072,17 +1072,17 @@ body { user-select: none; }
    Rewards, Setting, feuilles (Login, sous-pages, BAN, pub), thème clair, RTL.
    ========================================================================== */
 :root {
-  --u-bg: #0b0c0f;
-  --u-bg2: #0f1114;
-  --u-card: #17191d;
-  --u-card2: #1e2126;
+  --u-bg: #17212b;
+  --u-bg2: #131c25;
+  --u-card: #1e2c3a;
+  --u-card2: #232f3e;
   --u-line: rgba(255, 255, 255, .07);
-  --u-text: #f2f3f5;
-  --u-dim: #8b9099;
+  --u-text: #ffffff;
+  --u-dim: #7d8f9f;
   --u-green: #2fd07a;
   --u-green-ink: #05210f;
   --u-gold: #f5c542;
-  --u-sheet: #121418;
+  --u-sheet: #1e2c3a;
 }
 body { background: var(--u-bg); color: var(--u-text); }
 
@@ -1160,7 +1160,7 @@ body.tab-settings .login-btn { display: inline-flex; }
   position: fixed;
   left: 0; right: 0; bottom: 0;
   z-index: 70;
-  background: rgba(11, 12, 15, .88);
+  background: rgba(23, 33, 43, .96);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
   border-top: 1px solid rgba(255, 255, 255, .08);
@@ -1883,7 +1883,7 @@ button.set-row:active { background: rgba(255, 255, 255, .04); }
 .sh-choice.sel { border-color: rgba(47, 208, 122, .6); background: rgba(47, 208, 122, .09); }
 .sh-choice.sel .chk { opacity: 1; }
 
-.sh-listcard { border-radius: 16px; border: 1px solid var(--u-line); background: #191c21; overflow: hidden; margin-bottom: 10px; }
+.sh-listcard { border-radius: 16px; border: 1px solid var(--u-line); background: var(--u-card); overflow: hidden; margin-bottom: 10px; }
 .sh-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--u-line); }
 .sh-item:last-child { border-bottom: 0; }
 .sh-item .row-ico { background: #24282f; }
@@ -2910,7 +2910,7 @@ body.light .code-copy { background: #eef1f5; color: #1f2937; border-color: rgba(
   display: grid;
   place-items: center;
   padding: calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
-  background: radial-gradient(120% 80% at 50% 0%, #12241c 0%, #07090b 55%, #000 100%);
+  background: radial-gradient(120% 80% at 50% 0%, #1e2c3a 0%, #17212b 55%, #131c25 100%);
   overflow-y: auto;
 }
 .langpick[hidden] { display: none; }
@@ -3386,3 +3386,23 @@ body.light .report-hint { color: #5b6776; }
 .rep-steps { margin: 4px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.55; }
 .rep-steps li { margin-bottom: 8px; }
 [dir="rtl"] .rep-steps { padding-left: 0; padding-right: 22px; }
+
+/* ==========================================================================
+   V20.7.4 — Thème bleu nuit Telegram sur TOUTE l'app (mode sombre)
+   Fond #17212b, surfaces #1e2c3a, bandeau #131c25, séparateurs .07,
+   textes blancs, secondaires #7d8f9f, icônes #8a9aa9. Mode clair inchangé.
+   ========================================================================== */
+html:not(.light), html:not(.light) body,
+body:not(.light) { background: #17212b; color: #fff; }
+body:not(.light) .app { background: #17212b; }
+body:not(.light) .topbar, body:not(.light) .set-head { background: rgba(23,33,43,.97); }
+body:not(.light) .tabbar { background: rgba(23,33,43,.96); border-top-color: rgba(255,255,255,.06); padding-bottom: env(safe-area-inset-bottom); }
+body:not(.light) .sheet { background: #1e2c3a; color: #fff; }
+body:not(.light) .sheet::before { background: #33465c; }
+body:not(.light) .sheet-back, body:not(.light) .sheet-close { background: #243444; color: #fff; }
+body:not(.light) .langpick { background: #17212b; }
+body:not(.light) .menu { background: #1e2c3a; border-color: rgba(255,255,255,.07); }
+body:not(.light) .menu button { color: #fff; }
+body:not(.light) .menu button:active { background: rgba(255,255,255,.05); }
+body:not(.light) .report-hint { color: #7d8f9f; }
+body:not(.light) [dir="rtl"] .sh-list, body:not(.light) [dir="rtl"] .rep-steps { padding-left: 0; padding-right: 22px; }

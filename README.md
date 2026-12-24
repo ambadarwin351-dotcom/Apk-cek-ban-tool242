@@ -1,6 +1,6 @@
-# dentsu_cek — V20.7.0
+# dentsu_cek — V20.7.4
 
-PWA de vérification de numéros WhatsApp, consultable **hors ligne**, en 10 langues : **français, English, Português, Español, العربية (RTL), Русский, हिन्दी, 中文, Kiswahili, Lingála** (4 complètes, 6 partielles avec repli automatique sur l’anglais puis le français).
+PWA de vérification de numéros WhatsApp, consultable **hors ligne**, en 10 langues : **Français, English, Português 🇧🇷, Español, Bahasa Indonesia, Deutsch, Kreyòl ayisyen, اردو Pakistan (RTL), 日本語, Lingála** (3 complètes fr/en/es alignées, 7 partielles avec repli automatique sur l’anglais puis le français).
 
 - **Onglets** (traduits) : Accueil · BAN WHATSAPP · Récompenses · Paramètres.
 - **Premier lancement** : choix de la langue (10 langues) avant l’intro « WELCOME… » ; modifiable dans Paramètres.
@@ -9,7 +9,7 @@ PWA de vérification de numéros WhatsApp, consultable **hors ligne**, en 10 lan
 - **BAN WHATSAPP** : l’onglet est **toujours visible**. Sans compte → création de compte. Avec un compte vérifié, la page s’ouvre ; BANNIR refuse tant qu’il n’y a pas **500 pièces = 3 bannissements** et propose : regarder des vidéos, contacter le dev (méthode premium) ou saisir le **code premium** (le même que « dev app piece », connu du développeur uniquement). Chaque ban consomme 1 crédit ; l’animation est simulée (aucun signalement réel à Meta).
 - **Récompenses** : solde en badge en haut à droite, pièces 🪙, présence quotidienne 7 jours, vidéo bonus +50 (3×/jour).
 - **Paramètres** : mise à jour, assistance, BAN WHATSAPP, langue, mode clair, notifications, partage, **Remerciements** (dev NatsuTech’s / Alva’sDev + équipe dev : Varnox Tech, Trashcore, James Dev), aide, **dev app piece** (code de sécurité → « get piece » : +500 pièces par clic, session seulement), confidentialité, à propos.
-- **Langues** : dictionnaires de 401 clés dans `ui-i18n.js` (fr/en/ar/es alignés) + packs partiels pt/ru/hi/zh/sw/ln (126 clés). Textes statiques : `data-i18n` dans `index.html` ; textes dynamiques : `L()` dans `app.js` / `t()` dans `ui.js`.
+- **Langues** : dictionnaires dans `ui-i18n.js` (fr/en/es alignés) + packs partiels pt/id/de/ht/ur/ja/ln (126 clés). Textes statiques : `data-i18n` dans `index.html` ; textes dynamiques : `L()` dans `app.js` / `t()` dans `ui.js`.
 
 ## Vérification WhatsApp (bot Railway)
 
@@ -20,7 +20,7 @@ PWA de vérification de numéros WhatsApp, consultable **hors ligne**, en 10 lan
 - Routes Vercel : `POST /api/send-code` et `POST /api/verify-code` (proxy vers `BOT_URL` avec `x-bot-secret`). Variables Vercel : `BOT_URL`, `BOT_SHARED_SECRET` (+ Redeploy).
 - Détails : `bot/README.md`.
 
-## Broadcast (V20.7.0)
+## Broadcast (V20.7.4)
 
 - Dans Paramètres → `dev app piece`, une fois le code saisi : bouton **get piece · +500** et bouton **BROADCAST · message à tous**.
 - Le broadcast envoie un texte (≤ 1500 caractères) + une image optionnelle (redimensionnée côté app) au bot Railway (`AUTH_DIR/broadcasts.json`, 20 derniers).

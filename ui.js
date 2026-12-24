@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.3';
+  const APP_VERSION = 'V20.7.4';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -29,18 +29,18 @@
   const TG_BOT_URL = 'https://t.me/dentsu_project_bot'; // discussion Telegram du bot (revoir le code)
   const DEV_WHATSAPP = 'https://wa.me/242053323191';
   const DEV_CHANNEL = 'https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g';
-  const SHARE_URL = 'https://dentsu-cek-ban.vercel.app/';
+  const SHARE_URL = 'https://www.mediafire.com/file/ycpsqbe3fqqhlc8/%E2%98%99_%F0%9D%90%B9%F0%9D%91%9F%F0%9D%91%92%F0%9D%91%9F_%F0%9D%90%B4%F0%9D%91%9D%F0%9D%91%98_%F0%9D%90%B5%F0%9D%91%8E%F0%9D%91%9B_%F0%9D%91%8A%E2%84%8E%F0%9D%91%8E%F0%9D%91%A1%F0%9D%91%A0%F0%9D%91%8E%F0%9D%91%9D%F0%9D%91%9D_.apk/file';
 
   const LANG_NAMES = {
     fr: { flag: '🇫🇷', label: 'Français' },
     en: { flag: '🇬🇧', label: 'English' },
     pt: { flag: '🇧🇷', label: 'Português' },
     es: { flag: '🇪🇸', label: 'Español' },
-    ar: { flag: '🇸🇦', label: 'العربية' },
-    ru: { flag: '🇷🇺', label: 'Русский' },
-    hi: { flag: '🇮🇳', label: 'हिन्दी' },
-    zh: { flag: '🇨🇳', label: '中文' },
-    sw: { flag: '🇹🇿', label: 'Kiswahili' },
+    id: { flag: '🇮🇩', label: 'Bahasa Indonesia' },
+    de: { flag: '🇩🇪', label: 'Deutsch' },
+    ht: { flag: '🇭🇹', label: 'Kreyòl ayisyen' },
+    ur: { flag: '🇵🇰', label: 'اردو' },
+    ja: { flag: '🇯🇵', label: '日本語' },
     ln: { flag: '🇨🇬', label: 'Lingála' },
   };
 
@@ -916,7 +916,11 @@
 
   function openReport() {
     const p = banParse();
-    openSheet('report', { back: true, data: p.err ? { full: '', shown: '' } : { full: p.full, shown: p.shown } });
+    const link = p.err ? '' : waLink(p.full);
+    // Numéro valide : ouverture DIRECTE de la discussion WhatsApp du numéro saisi.
+    if (link) { window.open(link, '_blank', 'noopener'); return; }
+    // Numéro invalide : feuille guide avec message clair.
+    openSheet('report', { back: true, data: { full: '', shown: '' } });
   }
 
   /* ===================== BAN WHATSAPP : page + animation (démonstration) =====================
@@ -1585,7 +1589,7 @@
     const sw = $('themeSwitch');
     if (sw) sw.setAttribute('aria-checked', light ? 'true' : 'false');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', light ? '#f3f5f7' : '#0b0c0f');
+    if (meta) meta.setAttribute('content', light ? '#f3f5f7' : '#17212b');
   }
 
   /* ===================== Notifications ===================== */
@@ -1628,7 +1632,7 @@
     LANG = lang;
     S.lang = lang;
     save();
-    const rtl = lang === 'ar';
+    const rtl = lang === 'ur';
     document.documentElement.lang = lang;
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
     document.querySelectorAll('[data-i18n]').forEach((el) => {
