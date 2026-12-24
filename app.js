@@ -464,7 +464,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.7.2';
+const APP_VERSION = 'V20.7.3';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.

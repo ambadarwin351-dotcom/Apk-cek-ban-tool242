@@ -93,7 +93,8 @@ function codeTgText(code) {
   // Code en police monospace (un appui dessus le copie dans Telegram) + bouton « Copier le code ».
   return '🔐 *dentsu_cek* — code de vérification\n\n' +
     'Ton code : `' + code + '`\n\n' +
-    '⏱ Valable 5 minutes. Appuie sur « 📋 Copier le code » puis colle-le dans l’application dentsu_cek.\n' +
+    '⏱ Valable 5 minutes. Appuie sur « 📋 Copier le code » ci-dessous, puis colle-le dans l’application dentsu_cek (bouton « Coller »).\n' +
+    'Si le bouton ne copie pas (ancienne version de Telegram) : appuie longuement sur le code ci-dessus puis « Copier ».\n' +
     '🔒 Ne le partage avec personne.';
 }
 

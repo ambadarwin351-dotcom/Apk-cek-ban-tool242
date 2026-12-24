@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.2';
+  const APP_VERSION = 'V20.7.3';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -26,6 +26,7 @@
   const ALVA_CODE = 'alvam888';        // code de sécurité : « dev app piece » + méthode premium BAN
   const DEV_PIECE_CODE = ALVA_CODE;
   const DEV_PIECE_GAIN = 500;          // pièces ajoutées à chaque clic sur « get piece »
+  const TG_BOT_URL = 'https://t.me/dentsu_project_bot'; // discussion Telegram du bot (revoir le code)
   const DEV_WHATSAPP = 'https://wa.me/242053323191';
   const DEV_CHANNEL = 'https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g';
   const SHARE_URL = 'https://dentsu-cek-ban.vercel.app/';
@@ -152,26 +153,74 @@
     return false;
   }
 
-  // Copie un texte dans le presse-papiers (avec repli pour les navigateurs sans Clipboard API).
+  // Copie un texte dans le presse-papiers (avec repli pour les navigateurs sans Clipboard API :
+  // WebView Android/Facebook, vieux Chrome, iOS).
   function copyText(text) {
-    const fallback = () => {
+    const legacyCopy = () => {
+      let ta = null;
+      let ok = false;
       try {
-        const ta = document.createElement('textarea');
+        ta = document.createElement('textarea');
         ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
+        ta.setAttribute('aria-hidden', 'true');
+        // iOS Safari : il faut un champ éditable + une sélection de plage pour que « copier » passe.
+        ta.contentEditable = 'true';
+        ta.readOnly = false;
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;outline:0;font-size:16px;opacity:0.01;background:transparent;';
         document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        return ok;
-      } catch (e) { return false; }
+        try { ta.focus(); } catch (e) {}
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(ta);
+          const sel = window.getSelection();
+          if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+        } catch (e) {}
+        try { ta.setSelectionRange(0, String(text).length); } catch (e) {}
+        ok = document.execCommand('copy');
+      } catch (e) { ok = false; }
+      try { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); } catch (e) {}
+      return ok;
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallback());
+      try {
+        return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy());
+      } catch (e) { /* API refusée : repli */ }
     }
-    return Promise.resolve(fallback());
+    return Promise.resolve(legacyCopy());
+  }
+
+  // Extrait un code à 6 chiffres d’un texte collé (ex. « Ton code : 123456 »).
+  function extractAccCode(txt) {
+    const s = String(txt || '');
+    const m = s.match(/(?:^|\D)(\d{6})(?:\D|$)/);
+    if (m) return m[1];
+    const d = s.replace(/\D/g, '');
+    return d.length === 6 ? d : '';
+  }
+
+  // Au retour dans l’app (après avoir copié le code dans Telegram), on tente de coller
+  // automatiquement le code si le navigateur autorise la lecture du presse-papiers.
+  let accAutoPasteBusy = false;
+  function autoPasteAccCode() {
+    if (accAutoPasteBusy || document.visibilityState === 'hidden') return;
+    if (currentSheet !== 'login' || !sheetOpts || sheetOpts.step !== 'code') return;
+    const codeEl = $('accCode');
+    if (!codeEl || codeEl.value) return;
+    if (!(navigator.clipboard && navigator.clipboard.readText)) return;
+    accAutoPasteBusy = true;
+    navigator.clipboard.readText().then((txt) => {
+      accAutoPasteBusy = false;
+      if (document.visibilityState === 'hidden' || currentSheet !== 'login' || !sheetOpts || sheetOpts.step !== 'code') return;
+      const el = $('accCode');
+      if (!el || el.value) return;
+      const code = extractAccCode(txt);
+      if (!code) return;
+      el.value = code;
+      const err = $('accErr');
+      if (err) err.textContent = '';
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      notify(t('acc.autoPasted'));
+    }).catch(() => { accAutoPasteBusy = false; });
   }
 
   /* ===================== Icônes (SVG monochromes) ===================== */
@@ -534,13 +583,16 @@
       $('sheetBack').onclick = () => { sheetOpts.step = 'form'; renderSheet(); };
       const phone = String(data.phone || '');
       const needStart = data.needStart === true && isTgUrl(data.tgUrl);
+      const tgHref = needStart ? data.tgUrl : TG_BOT_URL;
+      const tgLabel = needStart ? t('acc.tgOpen') : t('acc.tgReopen');
+      const tgHintTxt = needStart ? t('acc.tgHint') : t('acc.tgHintLinked');
       body.innerHTML =
         '<div class="sh-hero">' +
           '<div class="sh-ico">' + IC.message + '</div>' +
           '<p class="sh-p center">' + esc(t(needStart ? 'acc.sentTg' : 'acc.sent', { phone: phone })) + '</p>' +
         '</div>' +
-        '<a class="sh-btn tg" id="accTgBtn" href="' + esc(needStart ? data.tgUrl : '#') + '" target="_blank" rel="noopener noreferrer"' + (needStart ? '' : ' hidden') + '>' + IC.tg + '<span>' + esc(t('acc.tgOpen')) + '</span></a>' +
-        '<p class="sh-hint center" id="accTgHint"' + (needStart ? '' : ' hidden') + '>' + esc(t('acc.tgHint')) + '</p>' +
+        '<a class="sh-btn tg" id="accTgBtn" href="' + esc(tgHref) + '" target="_blank" rel="noopener noreferrer">' + IC.tg + '<span id="accTgLbl">' + esc(tgLabel) + '</span></a>' +
+        '<p class="sh-hint center" id="accTgHint">' + esc(tgHintTxt) + '</p>' +
         '<div class="sh-field">' +
           '<label for="accCode">' + esc(t('acc.codeLabel')) + '</label>' +
           '<div class="code-row">' +
@@ -596,20 +648,21 @@
 
       $('accCopy').onclick = () => {
         const code = codeEl.value.replace(/\D/g, '');
-        if (!code) { notify(t('acc.copyEmpty')); codeEl.focus(); return; }
-        copyText(code).then((ok) => notify(t(ok ? 'acc.copied' : 'acc.copyEmpty')));
+        if (!code) { notify(t('acc.copyHint')); codeEl.focus(); return; }
+        copyText(code).then((ok) => notify(t(ok ? 'acc.copied' : 'acc.copyFail')));
       };
 
       // Coller le code copié depuis Telegram (bouton « 📋 Copier le code »).
       $('accPaste').onclick = () => {
-        if (!(navigator.clipboard && navigator.clipboard.readText)) { notify(t('acc.pasteFail')); codeEl.focus(); return; }
+        if (!(navigator.clipboard && navigator.clipboard.readText)) { notify(t('acc.pasteBlocked')); codeEl.focus(); return; }
         navigator.clipboard.readText().then((txt) => {
-          const code = String(txt || '').replace(/\D/g, '').slice(0, 6);
-          if (!code) { notify(t('acc.pasteFail')); codeEl.focus(); return; }
+          const code = extractAccCode(txt);
+          if (!code) { notify(t('acc.pasteEmpty')); codeEl.focus(); return; }
           codeEl.value = code;
           errEl.textContent = '';
           codeEl.focus();
-        }).catch(() => { notify(t('acc.pasteFail')); codeEl.focus(); });
+          notify(t('acc.pasted'));
+        }).catch(() => { notify(t('acc.pasteBlocked')); codeEl.focus(); });
       };
 
       resendBtn.onclick = () => {
@@ -624,9 +677,11 @@
               // Nouveau lien « Démarrer » : même bouton, href mis à jour (le lien reste masqué).
               sheetOpts.data = Object.assign({}, data, { needStart: true, tgUrl: r.tgUrl });
               const tgBtn = $('accTgBtn');
-              if (tgBtn) { tgBtn.setAttribute('href', r.tgUrl); tgBtn.hidden = false; }
+              if (tgBtn) tgBtn.setAttribute('href', r.tgUrl);
+              const tgLbl = $('accTgLbl');
+              if (tgLbl) tgLbl.textContent = t('acc.tgOpen');
               const tgHint = $('accTgHint');
-              if (tgHint) tgHint.hidden = false;
+              if (tgHint) tgHint.textContent = t('acc.tgHint');
               const heroP = body.querySelector('.sh-hero .sh-p');
               if (heroP) heroP.textContent = t('acc.sentTg', { phone: phone });
             }
@@ -1617,6 +1672,9 @@
   /* ===================== Câblage des événements ===================== */
   function bind() {
     paintIcons();
+    // Retour dans l’app depuis Telegram : tentative de collage automatique du code.
+    document.addEventListener('visibilitychange', autoPasteAccCode);
+    window.addEventListener('focus', autoPasteAccCode);
     document.querySelectorAll('#tabbar .tab').forEach((b) => {
       b.addEventListener('click', () => showTab(b.getAttribute('data-tab')));
     });
