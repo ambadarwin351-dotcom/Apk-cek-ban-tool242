@@ -1,4 +1,4 @@
-const CACHE = 'dentsu-cek-V20.8.1';
+const CACHE = 'dentsu-cek-V20.8.2';
 const ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const ASSETS = [
 ];
 
 /*
- * V20.8.1 — démarrage instantané façon vraie application installée :
+ * V20.8.2 — démarrage instantané façon vraie application installée :
  *  - la page et les fichiers de l'app sont servis D'ABORD depuis le cache
  *    (ouverture immédiate, zéro attente réseau), puis rafraîchis en arrière-plan ;
  *  - les images lourdes (poster d'intro) ne sont plus dans le cache de démarrage :
@@ -56,7 +56,7 @@ self.addEventListener('notificationclick', (e) => {
 });
 
 /*
- * Stratégie V20.8.1 — « instantané comme une appli » :
+ * Stratégie V20.8.2 — « instantané comme une appli » :
  *  - navigation : cache d'abord (l'app s'ouvre tout de suite, même en 3G lente
  *    ou hors ligne), puis mise à jour silencieuse en arrière-plan ;
  *  - fichiers de l'app (css/js/img) : cache d'abord, rafraîchi en arrière-plan ;

@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.8.1';
+  const APP_VERSION = 'V20.8.2';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -625,7 +625,7 @@
       const p = $(PAGES[k]);
       if (p) p.hidden = k !== name;
     });
-    // V20.8.1 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
+    // V20.8.2 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
     try {
       document.documentElement.classList.remove('view-anim');
       void document.documentElement.offsetWidth; // relance l'animation proprement

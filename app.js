@@ -205,7 +205,7 @@ async function realCheck(full) {
       if (data && data.ok === false) { errors.push(ep.name + ' : ' + (data.error || 'erreur')); continue; }
       const state = stateFromJson(data);
       if (state === 'unknown') { errors.push(ep.name + ' réponse inexploitable'); continue; }
-      return { state, live: true, source: ep.name };
+      return { state, live: true, source: (data && data.source) || ep.name };
     } catch (e) {
       errors.push(ep.name + (e && e.name === 'AbortError' ? ' délai dépassé' : ' injoignable'));
     }
@@ -289,8 +289,13 @@ function showResult({ full, cc, rest, info, shown, outcome }) {
     outcome.state === 'banned' ? L('res.banned') :
     L('res.unknown');
 
+  let noteTxt = outcome.note || '';
+  if (!noteTxt && outcome.source === 'bot') {
+    // Vérifié directement auprès de WhatsApp via un appareil bot connecté.
+    noteTxt = outcome.state === 'active' ? L('res.noteActiveBot') : L('res.noteBannedBot');
+  }
   const LIVE_NOTE = { active: L('res.noteActive'), banned: L('res.noteBanned') };
-  $('resNote').textContent = outcome.note || LIVE_NOTE[outcome.state] || '';
+  $('resNote').textContent = noteTxt || LIVE_NOTE[outcome.state] || '';
 
   // Conseil de déban uniquement quand le numéro est banni / non enregistré
   $('resAdvice').hidden = outcome.state !== 'banned';
@@ -394,7 +399,7 @@ if ('serviceWorker' in navigator) {
   // Tout premier lancement : l'écran de choix de la langue passe avant l'intro.
   try {
     const st = JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {};
-    // V20.8.1 : intro vue une seule fois -> lancements suivants instantanés, comme une vraie appli.
+    // V20.8.2 : intro vue une seule fois -> lancements suivants instantanés, comme une vraie appli.
     if (st.introSeen === true) { intro.hidden = true; document.documentElement.classList.add('intro-seen'); return; }
     if (st.langChosen !== true) { intro.hidden = true; return; }
     intro.hidden = false;
@@ -472,7 +477,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.8.1';
+const APP_VERSION = 'V20.8.2';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.
