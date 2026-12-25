@@ -92,9 +92,10 @@ function createStartToken(phone) {
 function codeTgText(code) {
   // Code en police monospace (un appui dessus le copie dans Telegram) + bouton « Copier le code ».
   return '🔐 *dentsu_cek* — code de vérification\n\n' +
+    'Appuie longuement sur ce code puis « Copier » :\n' +
+    code + '\n\n' +
     'Ton code : `' + code + '`\n\n' +
-    '⏱ Valable 5 minutes. Appuie sur « 📋 Copier le code » ci-dessous, puis colle-le dans l’application dentsu_cek (bouton « Coller »).\n' +
-    'Si le bouton ne copie pas (ancienne version de Telegram) : appuie longuement sur le code ci-dessus puis « Copier ».\n' +
+    '⏱ Valable 5 minutes. Après la copie, colle-le dans l’application dentsu_cek (bouton « Coller »).\n' +
     '🔒 Ne le partage avec personne.';
 }
 
@@ -365,6 +366,25 @@ const ERROR_STATUS = {
 async function handleSend(res, body) {
   const phone = normalizePhone(body && body.phone);
   if (!phone) return json(res, 400, { ok: false, error: 'bad_phone' });
+  const channelRaw = String((body && (body.channel || body.method || body.via)) || 'telegram').toLowerCase();
+  const channel = (channelRaw === 'whatsapp' || channelRaw === 'wa') ? 'whatsapp' : 'telegram';
+  if (channel === 'whatsapp') {
+    const r = store.request(phone);
+    if (!r.ok) {
+      const out = { ok: false, error: r.error };
+      if (r.retryAfter) out.retryAfter = r.retryAfter;
+      return json(res, ERROR_STATUS[r.error] || 429, out);
+    }
+    const sent = await wa.sendCode(r.phone, r.code);
+    if (!sent || !sent.ok) {
+      store.cancel(r.phone);
+      const err = (sent && sent.error) || 'send_failed';
+      const status = err === 'not_on_whatsapp' ? 400 : (err === 'wa_offline' || err === 'busy') ? 503 : 502;
+      return json(res, status, { ok: false, error: err });
+    }
+    log('code envoyé sur WhatsApp à +' + r.phone);
+    return json(res, 200, { ok: true, via: 'whatsapp', expiresIn: r.ttlSec });
+  }
   if (!TELEGRAM_TOKEN) return json(res, 503, { ok: false, error: 'telegram_unavailable' });
 
   // Numéro jamais lié à Telegram : on renvoie un lien « Démarrer » (usage unique).
