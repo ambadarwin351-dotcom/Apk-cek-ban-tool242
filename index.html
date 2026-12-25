@@ -12,6 +12,19 @@
   <link rel="icon" href="icons/icon-192-v19.png">
   <link rel="apple-touch-icon" href="icons/icon-192-v19.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="style.css" as="style">
+  <link rel="preload" href="ui.js" as="script">
+  <link rel="preload" href="ui-i18n.js" as="script">
+  <link rel="preload" href="app.js" as="script">
+  <link rel="prefetch" href="img/whatsapp.svg" as="image" type="image/svg+xml">
+  <script>
+    /* Lancement instantané (V20.8.1) : si l'utilisateur a déjà vu l'intro,
+       on la cache avant tout rendu — plus aucun écran d'attente après la 1re ouverture. */
+    try {
+      var __st = JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {};
+      if (__st.langChosen === true && __st.introSeen === true) document.documentElement.classList.add('intro-seen');
+    } catch (e) {}
+  </script>
   <script>
     /* Capture très tôt l'invite d'installation native de Chrome (fenêtre Installer / Annuler). */
     window.__installPrompt = null;
@@ -26,7 +39,7 @@
 </head>
 <body>
   <!-- Écran de lancement "WELCOME..." (horreur / glitch) -->
-  <section class="intro" id="intro" aria-label="Écran de lancement">
+  <section class="intro" id="intro" aria-label="Écran de lancement" hidden>
     <div class="intro-poster" aria-hidden="true"></div>
     <div class="intro-vignette" aria-hidden="true"></div>
     <div class="intro-scan" aria-hidden="true"></div>
@@ -270,7 +283,7 @@
           <button class="set-row qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour" data-i18n-aria="set.checkUpdate">
             <span class="row-ico ico-blue" data-icon="refresh"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.update">Mise à jour</span><span class="row-sub" data-i18n="set.updateSub">Vérifie si une nouvelle version est en ligne</span></span>
-            <span class="row-val q-badge" id="updateBadge" data-ver>V20.8.0</span>
+            <span class="row-val q-badge" id="updateBadge" data-ver>V20.8.1</span>
             <i class="q-spin" aria-hidden="true"></i>
             <span class="row-chev" data-icon="chev"></span>
           </button>
@@ -366,7 +379,7 @@
           <div class="set-row static">
             <span class="row-ico ico-gray" data-icon="tag"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.version">Version</span><span class="row-sub" data-i18n="set.versionSub">Version installée sur cet appareil</span></span>
-            <span class="row-val" id="verVal" data-ver>V20.8.0</span>
+            <span class="row-val" id="verVal" data-ver>V20.8.1</span>
           </div>
           <button class="set-row" type="button" data-sub="appinfo">
             <span class="row-ico ico-indigo" data-icon="info"></span>

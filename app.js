@@ -394,8 +394,11 @@ if ('serviceWorker' in navigator) {
   // Tout premier lancement : l'écran de choix de la langue passe avant l'intro.
   try {
     const st = JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {};
+    // V20.8.1 : intro vue une seule fois -> lancements suivants instantanés, comme une vraie appli.
+    if (st.introSeen === true) { intro.hidden = true; document.documentElement.classList.add('intro-seen'); return; }
     if (st.langChosen !== true) { intro.hidden = true; return; }
-  } catch (e) {}
+    intro.hidden = false;
+  } catch (e) { intro.hidden = false; }
   const lineEl = $('introLine');
   const subEl = $('introSub');
   const barEl = $('introBar');
@@ -412,11 +415,11 @@ if ('serviceWorker' in navigator) {
   const introTxt = L('intro.steps');
   const introAt = (k) => (Array.isArray(introTxt) && introTxt[k]) || ['', ''];
   const steps = [
-    { line: introAt(0)[0], cls: '',     sub: introAt(0)[1], bar: 12,  wait: 900,  buzz: 20 },
-    { line: introAt(1)[0], cls: 'red',  sub: introAt(1)[1], bar: 34,  wait: 1000, buzz: [30, 40, 60] },
-    { line: introAt(2)[0], cls: 'blue', sub: introAt(2)[1], bar: 58,  wait: 950,  buzz: [40, 30, 80] },
-    { line: introAt(3)[0], cls: '',     sub: introAt(3)[1], bar: 82,  wait: 800,  buzz: 30 },
-    { line: introAt(4)[0], cls: 'red',  sub: introAt(4)[1], bar: 100, wait: 750,  buzz: [60, 40, 120] },
+    { line: introAt(0)[0], cls: '',     sub: introAt(0)[1], bar: 12,  wait: 340,  buzz: 20 },
+    { line: introAt(1)[0], cls: 'red',  sub: introAt(1)[1], bar: 34,  wait: 380, buzz: [30, 40, 60] },
+    { line: introAt(2)[0], cls: 'blue', sub: introAt(2)[1], bar: 58,  wait: 360,  buzz: [40, 30, 80] },
+    { line: introAt(3)[0], cls: '',     sub: introAt(3)[1], bar: 82,  wait: 320,  buzz: 30 },
+    { line: introAt(4)[0], cls: 'red',  sub: introAt(4)[1], bar: 100, wait: 280,  buzz: [60, 40, 120] },
   ];
   if (hintEl) hintEl.textContent = L('intro.hint');
 
@@ -438,6 +441,11 @@ if ('serviceWorker' in navigator) {
     if (finished) return;
     finished = true;
     timers.forEach(clearTimeout);
+    try {
+      const st = JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {};
+      st.introSeen = true;
+      localStorage.setItem('dentsu_cek_v20', JSON.stringify(st));
+    } catch (e) {}
     intro.classList.add('gone');
     buzz(15);
     setTimeout(() => { intro.hidden = true; }, 520);
@@ -464,7 +472,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.8.0';
+const APP_VERSION = 'V20.8.1';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.

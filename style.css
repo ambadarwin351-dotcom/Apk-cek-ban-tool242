@@ -3550,3 +3550,33 @@ body.light .pair-ghost { background: #f1f4f7; border-color: rgba(15,23,42,.12); 
 .pair-done-t { margin: 0 0 6px; text-align: center; font-size: 17px; font-weight: 800; color: var(--u-text); }
 #pairViewDone .pair-help { text-align: center; margin-bottom: 14px; }
 @media (prefers-reduced-motion: reduce) { .pair-loader span, .pair-wait i, .pair-pill[data-state="starting"] i { animation: none; } }
+
+/* ==========================================================================
+   V20.8.1 — Sensation vraie application : lancement instantané, onglets
+   animés sur le GPU, presse-papiers tactile sans délai, en-têtes anti-cache.
+   ========================================================================== */
+html.intro-seen #intro { display: none !important; }
+
+/* Onglets : apparition fluide montée/assombrie, calculée sur le GPU. */
+html.view-anim .page:not([hidden]) {
+  animation: page-in .26s cubic-bezier(.22,.61,.36,1) both;
+  will-change: transform, opacity;
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(14px) scale(.995); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { html.view-anim .page:not([hidden]) { animation: none; } }
+
+/* Réponses tactiles immédiates : plus de délai 300 ms, comme une appli native. */
+button, a, input, select, textarea, .tab, .set-row { touch-action: manipulation; }
+.tab, button, .name-btn { transition: transform .12s ease, opacity .12s ease, background-color .18s ease, color .18s ease; }
+.tab:active, .name-btn:active, button:active { transform: scale(.97); }
+input, select, textarea { font-size: 16px; }
+
+/* Le poster de l'intro arrive en arrière-plan sans ralentir le 1er affichage. */
+.intro-poster { background-color: #0b0c0f; }
+
+/* Scroll fluide quand on change d'onglet ou de feuille. */
+.pages { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { .pages { scroll-behavior: auto; } }
