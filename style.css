@@ -2884,6 +2884,12 @@ body.light .row-sub { color: #7b8494; }
   cursor: pointer;
 }
 .code-copy:active { transform: scale(.97); }
+.chan-row { display: flex; gap: 8px; }
+.chan-btn { flex: 1; min-height: 46px; border-radius: 13px; border: 1px solid rgba(255,255,255,.12); background: #1e2228; color: #e8eaed; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.chan-btn.on { border-color: var(--u-green); background: rgba(47,208,122,.16); color: var(--u-green); }
+.chan-btn:active { transform: scale(.98); }
+body.light .chan-btn { background: #eef1f5; color: #1f2937; border-color: rgba(15,23,42,.12); }
+body.light .chan-btn.on { background: rgba(47,208,122,.16); color: #157347; border-color: var(--u-green); }
 body.light .code-copy { background: #eef1f5; color: #1f2937; border-color: rgba(15, 23, 42, .1); }
 
 .sh-field .sh-hint { margin: 6px 2px 0; font-size: 10.5px; color: var(--u-dim); }
