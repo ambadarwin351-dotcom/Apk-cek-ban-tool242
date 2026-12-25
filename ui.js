@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.7.7';
+  const APP_VERSION = 'V20.8.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -398,8 +398,207 @@
     notify(t('coins.added', { n: gain }));
   }
 
+  /* ===================== PAIR BOT (Mob-X-Ultra) =====================
+   * Jumelage WhatsApp via un code à 8 caractères : numéro → préparation →
+   * code → connecté. Tout passe par /api/pair (Vercel) qui relaie vers le
+   * bot Mob-X-Ultra. L'identifiant de tentative est gardé dans le
+   * navigateur pour reprendre le suivi après un retour en arrière. */
+  let pairBusy = false;
+  let pairTimer = null;
+  let pairCodeRaw = '';
+  let pairCooldownTimer = null;
+
+  function pairEl(id) { return $(id); }
+
+  function pairShow(view) {
+    const map = { form: 'pairViewForm', pending: 'pairViewPending', code: 'pairViewCode', done: 'pairViewDone' };
+    Object.keys(map).forEach((k) => { const el = pairEl(map[k]); if (el) el.hidden = k !== view; });
+    const pill = pairEl('pairPill');
+    const lbl = pairEl('pairPillLbl');
+    if (pill && lbl) {
+      pill.dataset.state = view === 'code' ? 'code' : view === 'done' ? 'connected' : view === 'pending' ? 'starting' : 'idle';
+      lbl.textContent = t(view === 'code' ? 'pair.codeReady' : view === 'done' ? 'pair.connected' : view === 'pending' ? 'pair.prep' : 'pair.idle');
+    }
+  }
+
+  function pairErr(msg) {
+    const el = pairEl('pairErr');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+  }
+
+  function pairDigits() {
+    const n = pairEl('pairNum');
+    return n ? n.value.replace(/\D/g, '') : '';
+  }
+
+  function pairPretty(code) {
+    const clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!clean) return '••••-••••';
+    return clean.length > 4 ? clean.slice(0, 4) + '-' + clean.slice(4) : clean;
+  }
+
+  function pairStartCooldown() {
+    const btn = pairEl('pairNew');
+    const lbl = pairEl('pairNewLbl');
+    if (!btn || !lbl) return;
+    clearInterval(pairCooldownTimer);
+    let left = 20;
+    btn.disabled = true;
+    lbl.textContent = t('pair.newIn', { n: left });
+    pairCooldownTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(pairCooldownTimer);
+        pairCooldownTimer = null;
+        btn.disabled = false;
+        lbl.textContent = t('pair.new');
+        return;
+      }
+      lbl.textContent = t('pair.newIn', { n: left });
+    }, 1000);
+  }
+
+  function stopPairPoll() {
+    if (pairTimer) { clearTimeout(pairTimer); pairTimer = null; }
+  }
+
+  function pairRender(attempt) {
+    if (!attempt) { pairShow(pairLocalDone() ? 'done' : 'form'); return; }
+    if (attempt.connected || attempt.state === 'connected') {
+      try { localStorage.setItem('dc-pair-done', '1'); } catch (e) {}
+      pairSetAttempt('');
+      pairCodeRaw = '';
+      pairShow('done');
+      stopPairPoll();
+      notify(t('pair.doneToast'));
+      return;
+    }
+    if (attempt.state === 'error') {
+      pairSetAttempt('');
+      pairShow('form');
+      pairErr(t('pair.errGeneric'));
+      stopPairPoll();
+      return;
+    }
+    if (attempt.state === 'code' && attempt.code) {
+      const raw = String(attempt.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      const out = pairEl('pairCodeOut');
+      if (out) out.textContent = pairPretty(raw);
+      if (raw !== pairCodeRaw) { pairCodeRaw = raw; pairStartCooldown(); }
+      pairShow('code');
+    } else {
+      pairShow('pending');
+    }
+  }
+
+  function pairLocalDone() {
+    try { return localStorage.getItem('dc-pair-done') === '1'; } catch (e) { return false; }
+  }
+
+  function pairGetAttempt() {
+    try { return localStorage.getItem('dc-pair-attempt') || ''; } catch (e) { return ''; }
+  }
+  function pairSetAttempt(id) {
+    try {
+      if (id) localStorage.setItem('dc-pair-attempt', id); else localStorage.removeItem('dc-pair-attempt');
+    } catch (e) {}
+  }
+
+  function pairSchedule(delay) {
+    stopPairPoll();
+    pairTimer = setTimeout(pairPoll, typeof delay === 'number' ? delay : 1600);
+  }
+
+  function pairPoll() {
+    const id = pairGetAttempt();
+    if (!id) { pairSchedule(4000); return; }
+    fetch('/api/pair?attempt=' + encodeURIComponent(id), { headers: { accept: 'application/json' }, cache: 'no-store' })
+      .then((r) => r.json().catch(() => null))
+      .then((data) => {
+        if (data && data.ok) pairRender(data.status && data.status.attempt);
+        pairSchedule();
+      })
+      .catch(() => pairSchedule(3500));
+  }
+
+  function pairRequest() {
+    if (pairBusy) return;
+    const num = pairDigits();
+    if (num.length < 8 || num.length > 15) {
+      pairErr(t('pair.badNum'));
+      const input = pairEl('pairNum');
+      if (input) input.focus();
+      return;
+    }
+    pairBusy = true;
+    pairErr('');
+    try { localStorage.setItem('dc-pair-number', num); } catch (e) {}
+    pairShow('pending');
+    const go = pairEl('pairGo');
+    const lbl = pairEl('pairGoLbl');
+    if (go) go.disabled = true;
+    if (lbl) lbl.textContent = t('pair.busy');
+    apiPost('/api/pair', { number: num }).then((r) => {
+      pairBusy = false;
+      if (go) go.disabled = false;
+      if (lbl) lbl.textContent = t('pair.go');
+      if (r && r.ok && r.attempt && r.attempt.id) {
+        pairSetAttempt(r.attempt.id);
+        pairCodeRaw = '';
+        pairRender(r.attempt);
+        pairSchedule(1200);
+      } else {
+        pairShow('form');
+        pairErr(r && r.error && r.error !== 'bad_phone' ? t('pair.errBot') : t('pair.errGeneric'));
+        pairSchedule(2500);
+      }
+    });
+  }
+
+  function paintPairResume() {
+    const input = pairEl('pairNum');
+    if (input) {
+      let saved = '';
+      try { saved = localStorage.getItem('dc-pair-number') || ''; } catch (e) {}
+      if (saved && !input.value) input.value = saved;
+    }
+    if (pairGetAttempt()) { pairSchedule(300); return; }
+    pairShow(pairLocalDone() ? 'done' : 'form');
+  }
+
+  function bindPair() {
+    const num = pairEl('pairNum');
+    const go = pairEl('pairGo');
+    if (num) {
+      try { num.value = localStorage.getItem('dc-pair-number') || ''; } catch (e) {}
+      num.addEventListener('input', () => {
+        num.value = num.value.replace(/\D/g, '').slice(0, 15);
+        pairErr('');
+      });
+      num.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pairRequest(); } });
+    }
+    if (go) go.addEventListener('click', pairRequest);
+    const copy = pairEl('pairCopy');
+    if (copy) copy.addEventListener('click', () => {
+      if (!pairCodeRaw) { notify(t('pair.noCode')); return; }
+      copyText(pairCodeRaw).then((ok) => notify(t(ok ? 'pair.copied' : 'pair.copyFail')));
+    });
+    const nw = pairEl('pairNew');
+    if (nw) nw.addEventListener('click', pairRequest);
+    const again = pairEl('pairAgain');
+    if (again) again.addEventListener('click', () => {
+      try { localStorage.removeItem('dc-pair-done'); } catch (e) {}
+      pairSetAttempt('');
+      pairCodeRaw = '';
+      pairShow('form');
+      if (num) num.focus();
+    });
+  }
+
   /* ===================== Barre du bas / pages ===================== */
-  const PAGES = { home: 'page-home', ban: 'page-ban', rewards: 'page-rewards', settings: 'page-settings' };
+  const PAGES = { home: 'page-home', ban: 'page-ban', rewards: 'page-rewards', pair: 'page-pair', settings: 'page-settings' };
   let currentTab = 'home';
 
   // Spotlight (V20.7.7) : halo lumineux rond qui glisse vers l'onglet actif.
@@ -438,6 +637,8 @@
     document.body.classList.toggle('tab-settings', name === 'settings');
     if (name === 'ban') paintBanReady();
     if (name === 'rewards') renderRewards();
+    if (name === 'pair') { paintPairResume(); }
+    if (currentTab !== 'pair') stopPairPoll();
     updateTabAccess();
     if (!opts || !opts.keepScroll) {
       try { window.scrollTo(0, 0); } catch (e) {}
@@ -1726,6 +1927,7 @@
     document.querySelectorAll('#tabbar .tab').forEach((b) => {
       b.addEventListener('click', () => showTab(b.getAttribute('data-tab')));
     });
+    bindPair();
     // Spotlight : halo recalculé après rotation / redimensionnement.
     let glowRaf = null;
     window.addEventListener('resize', () => {
