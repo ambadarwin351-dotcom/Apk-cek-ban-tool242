@@ -399,7 +399,7 @@ if ('serviceWorker' in navigator) {
   // Tout premier lancement : l'écran de choix de la langue passe avant l'intro.
   try {
     const st = JSON.parse(localStorage.getItem('dentsu_cek_v20') || '{}') || {};
-    // V20.8.2 : intro vue une seule fois -> lancements suivants instantanés, comme une vraie appli.
+    // V20.8.3 : intro vue une seule fois -> lancements suivants instantanés, comme une vraie appli.
     if (st.introSeen === true) { intro.hidden = true; document.documentElement.classList.add('intro-seen'); return; }
     if (st.langChosen !== true) { intro.hidden = true; return; }
     intro.hidden = false;
@@ -477,7 +477,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.8.2';
+const APP_VERSION = 'V20.8.3';
 const DEV_WHATSAPP = 'https://wa.me/242053323191';
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.
