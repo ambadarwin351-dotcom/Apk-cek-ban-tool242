@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.8.3';
+  const APP_VERSION = 'V20.8.4';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -625,7 +625,7 @@
       const p = $(PAGES[k]);
       if (p) p.hidden = k !== name;
     });
-    // V20.8.3 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
+    // V20.8.4 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
     try {
       document.documentElement.classList.remove('view-anim');
       void document.documentElement.offsetWidth; // relance l'animation proprement
@@ -1022,7 +1022,7 @@
         '<div class="sh-hero">' +
           '<div class="sh-ico gold">' + IC.crown + '</div>' +
           '<p class="sh-title">' + esc(t('ban.packTitle')) + '</p>' +
-          '<p class="sh-p center">' + esc(t('ban.packSub')) + '</p>' +
+          '<p class="sh-p center">' + esc(t('ban.packSub', { after: Math.max(0, S.coins - BAN_PRICE) })) + '</p>' +
         '</div>' +
         '<dl class="sh-kv">' +
           '<dt>' + esc(t('ban.balance')) + '</dt><dd><b>' + S.coins + ' 🪙</b></dd>' +
