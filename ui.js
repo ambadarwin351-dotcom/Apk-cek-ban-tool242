@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.8.4';
+  const APP_VERSION = 'V20.8.5';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -625,7 +625,7 @@
       const p = $(PAGES[k]);
       if (p) p.hidden = k !== name;
     });
-    // V20.8.4 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
+    // V20.8.5 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
     try {
       document.documentElement.classList.remove('view-anim');
       void document.documentElement.offsetWidth; // relance l'animation proprement
@@ -1269,6 +1269,14 @@
     const m = Math.floor(banEtaLeft / 60);
     const sec = banEtaLeft % 60;
     eta.textContent = (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+    // Anneau tournant : il se remplit au fil du compte a rebours (~3 min) puis s'arrete a 00:00.
+    const ring = document.querySelector('.ban-fx-ring');
+    const fg = $('banFxRing');
+    if (ring && fg) {
+      const frac = Math.max(0, Math.min(1, 1 - banEtaLeft / BAN_ETA_START));
+      fg.style.strokeDashoffset = String((326.7 * (1 - frac)).toFixed(1));
+      ring.classList.toggle('done', banEtaLeft <= 0);
+    }
   }
 
   function closeBanFx() {
@@ -1282,6 +1290,9 @@
     const done = $('banFxDone'); if (done) done.hidden = true;
     const log = $('banFxLog'); if (log) log.innerHTML = '';
     const bar = $('banFxBar'); if (bar) bar.style.width = '0%';
+    const ringReset = document.querySelector('.ban-fx-ring');
+    if (ringReset) ringReset.classList.remove('done');
+    const fgReset = $('banFxRing'); if (fgReset) fgReset.style.strokeDashoffset = '326.7';
     const inn = document.querySelector('#banFlip .ban-flip-in'); if (inn) inn.classList.remove('flip');
     banFlipSide = 0;
     const fa = $('banFlipA'); if (fa) fa.textContent = t('banx.w1');
