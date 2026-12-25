@@ -2705,6 +2705,17 @@ body.light .ban-ico { color: #d81f36; background: radial-gradient(circle at 35% 
 .ban-fx-done h3 { margin: 10px 0 0; font-size: 19px; font-weight: 800; letter-spacing: .6px; color: #fff; }
 .ban-fx-done p { margin: 7px 0 0; font-size: 12.5px; line-height: 1.55; color: #c9cbd1; }
 .ban-fx-done .ban-fx-eta { margin-top: 10px; font-size: 12px; color: #ffb4bc; }
+/* Attente BAN apres le script : anneau qui tourne + progression sur ~3 min */
+.ban-fx-wait { position: relative; width: 120px; height: 120px; margin: 16px auto 4px; }
+.ban-fx-ring { display: block; transform: rotate(-90deg); animation: ban-ring-spin 2.4s linear infinite; }
+.ban-fx-ring-bg { fill: none; stroke: rgba(255,255,255,.10); stroke-width: 8; }
+.ban-fx-ring-fg { fill: none; stroke: #ff3b4e; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: 326.7; filter: drop-shadow(0 0 8px rgba(255,59,78,.75)); transition: stroke-dashoffset 1s linear; }
+.ban-fx-ring.done .ban-fx-ring-fg { stroke: #2fd07a; filter: drop-shadow(0 0 8px rgba(47,208,122,.8)); }
+.ban-fx-ring.done { animation: none; }
+@keyframes ban-ring-spin { to { transform: rotate(270deg); } }
+.ban-fx-wait-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+.ban-fx-wait-c b { font-family: "Courier New", ui-monospace, monospace; font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #fff; direction: ltr; }
+.ban-fx-wait-c span { font-size: 9.5px; line-height: 1.3; color: #ffb4bc; padding: 0 16px; }
 .ban-fx-done .ban-fx-eta b {
   display: inline-block;
   direction: ltr;
