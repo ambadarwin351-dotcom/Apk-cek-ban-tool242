@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.8.2';
+  const APP_VERSION = 'V20.8.3';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -625,7 +625,7 @@
       const p = $(PAGES[k]);
       if (p) p.hidden = k !== name;
     });
-    // V20.8.2 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
+    // V20.8.3 : rejoue une courte animation d'entrée de page (GPU) à chaque onglet.
     try {
       document.documentElement.classList.remove('view-anim');
       void document.documentElement.offsetWidth; // relance l'animation proprement
@@ -805,17 +805,23 @@
       setSheetShell(t('acc.codeTitle'), { back: true });
       $('sheetBack').onclick = () => { sheetOpts.step = 'form'; renderSheet(); };
       const phone = String(data.phone || '');
-      const needStart = data.needStart === true && isTgUrl(data.tgUrl);
+      const channel = data.channel === 'whatsapp' ? 'whatsapp' : 'telegram';
+      const isWa = channel === 'whatsapp';
+      const needStart = !isWa && data.needStart === true && isTgUrl(data.tgUrl);
       const tgHref = needStart ? data.tgUrl : TG_BOT_URL;
       const tgLabel = needStart ? t('acc.tgOpen') : t('acc.tgReopen');
       const tgHintTxt = needStart ? t('acc.tgHint') : t('acc.tgHintLinked');
+      const sentTxt = isWa ? t('acc.sentWa', { phone: phone }) : t(needStart ? 'acc.sentTg' : 'acc.sent', { phone: phone });
+      const tgBlock = isWa
+        ? '<p class="sh-hint center">' + esc(t('acc.waHint')) + '</p>'
+        : '<a class="sh-btn tg" id="accTgBtn" href="' + esc(tgHref) + '" target="_blank" rel="noopener noreferrer">' + IC.tg + '<span id="accTgLbl">' + esc(tgLabel) + '</span></a>' +
+          '<p class="sh-hint center" id="accTgHint">' + esc(tgHintTxt) + '</p>';
       body.innerHTML =
         '<div class="sh-hero">' +
           '<div class="sh-ico">' + IC.message + '</div>' +
-          '<p class="sh-p center">' + esc(t(needStart ? 'acc.sentTg' : 'acc.sent', { phone: phone })) + '</p>' +
+          '<p class="sh-p center">' + esc(sentTxt) + '</p>' +
         '</div>' +
-        '<a class="sh-btn tg" id="accTgBtn" href="' + esc(tgHref) + '" target="_blank" rel="noopener noreferrer">' + IC.tg + '<span id="accTgLbl">' + esc(tgLabel) + '</span></a>' +
-        '<p class="sh-hint center" id="accTgHint">' + esc(tgHintTxt) + '</p>' +
+        tgBlock +
         '<div class="sh-field">' +
           '<label for="accCode">' + esc(t('acc.codeLabel')) + '</label>' +
           '<div class="code-row">' +
@@ -871,7 +877,7 @@
 
       $('accCopy').onclick = () => {
         const code = codeEl.value.replace(/\D/g, '');
-        if (!code) { notify(t('acc.copyHint')); codeEl.focus(); return; }
+        if (!code) { notify(t(isWa ? 'acc.copyHintWa' : 'acc.copyHint')); codeEl.focus(); return; }
         copyText(code).then((ok) => notify(t(ok ? 'acc.copied' : 'acc.copyFail')));
       };
 
@@ -880,7 +886,7 @@
         if (!(navigator.clipboard && navigator.clipboard.readText)) { notify(t('acc.pasteBlocked')); codeEl.focus(); return; }
         navigator.clipboard.readText().then((txt) => {
           const code = extractAccCode(txt);
-          if (!code) { notify(t('acc.pasteEmpty')); codeEl.focus(); return; }
+          if (!code) { notify(t(isWa ? 'acc.pasteEmptyWa' : 'acc.pasteEmpty')); codeEl.focus(); return; }
           codeEl.value = code;
           errEl.textContent = '';
           codeEl.focus();
@@ -893,7 +899,7 @@
         resendBtn.disabled = true;
         resendBtn.textContent = t('acc.sending');
         errEl.textContent = '';
-        apiPost('api/send-code', { phone: phone }).then((r) => {
+        apiPost('api/send-code', { phone: phone, channel: channel }).then((r) => {
           if (!currentSheet) return;
           if (r && r.ok === true) {
             if (r.needStart === true && isTgUrl(r.tgUrl)) {
@@ -942,6 +948,14 @@
         '<label for="accPhone">' + esc(t('acc.phone')) + '</label>' +
         '<input id="accPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22" dir="ltr" placeholder="' + esc(t('acc.phonePh')) + '" value="' + esc(data.phone || u.phone || '') + '">' +
       '</div>' +
+      '<div class="sh-field">' +
+        '<label>' + esc(t('acc.channel')) + '</label>' +
+        '<div class="chan-row" role="group" aria-label="' + esc(t('acc.channel')) + '">' +
+          '<button class="chan-btn" type="button" id="chanTg" aria-pressed="true">✈️ Telegram</button>' +
+          '<button class="chan-btn" type="button" id="chanWa" aria-pressed="false">💬 WhatsApp</button>' +
+        '</div>' +
+        '<p class="sh-hint" id="chanHint"></p>' +
+      '</div>' +
       '<p class="sh-err" id="accErr" role="alert"></p>' +
       '<button class="sh-btn" type="button" id="accSend">' + esc(t('acc.send')) + '</button>';
     const nameEl = $('accName');
@@ -949,6 +963,16 @@
     const errEl = $('accErr');
     const sendBtn = $('accSend');
     phoneEl.addEventListener('input', () => { phoneEl.value = phoneEl.value.replace(/[^\d\s+]/g, ''); });
+    let channel = data.channel === 'whatsapp' ? 'whatsapp' : 'telegram';
+    const chanTg = $('chanTg'), chanWa = $('chanWa'), chanHint = $('chanHint');
+    const paintChan = () => {
+      if (chanTg) { chanTg.classList.toggle('on', channel === 'telegram'); chanTg.setAttribute('aria-pressed', channel === 'telegram' ? 'true' : 'false'); }
+      if (chanWa) { chanWa.classList.toggle('on', channel === 'whatsapp'); chanWa.setAttribute('aria-pressed', channel === 'whatsapp' ? 'true' : 'false'); }
+      if (chanHint) chanHint.textContent = t(channel === 'whatsapp' ? 'acc.channelHintWa' : 'acc.channelHintTg');
+    };
+    if (chanTg) chanTg.onclick = () => { channel = 'telegram'; paintChan(); chanTg.focus(); };
+    if (chanWa) chanWa.onclick = () => { channel = 'whatsapp'; paintChan(); chanWa.focus(); };
+    paintChan();
     const doSend = () => {
       if (sendBtn.disabled) return;
       const name = nameEl.value.trim().replace(/\s+/g, ' ');
@@ -958,12 +982,12 @@
       errEl.textContent = '';
       sendBtn.disabled = true;
       sendBtn.textContent = t('acc.sending');
-      apiPost('api/send-code', { phone: phone }).then((r) => {
+      apiPost('api/send-code', { phone: phone, channel: channel }).then((r) => {
         if (!currentSheet) return;
         if (r && r.ok === true) {
           const needStart = r.needStart === true && isTgUrl(r.tgUrl);
           sheetOpts.step = 'code';
-          sheetOpts.data = { name: name.slice(0, 28), phone: phone, needStart: needStart, tgUrl: needStart ? r.tgUrl : '' };
+          sheetOpts.data = { name: name.slice(0, 28), phone: phone, channel: channel, needStart: needStart, tgUrl: needStart ? r.tgUrl : '' };
           accResendLeft = 60;
           renderSheet();
           startAccResend(60);
