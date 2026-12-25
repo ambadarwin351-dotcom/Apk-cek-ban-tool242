@@ -65,7 +65,9 @@ async function handler(req, res) {
     return;
   }
 
-  const out = await callBot(cfg, '/code/send', { phone });
+  const channelRaw = String((body && (body.channel || body.method || body.via)) || 'telegram').toLowerCase();
+  const channel = (channelRaw === 'whatsapp' || channelRaw === 'wa') ? 'whatsapp' : 'telegram';
+  const out = await callBot(cfg, '/code/send', { phone, channel });
   // Seuls les champs connus sont renvoyés à l'app (pas de détail interne du bot).
   const b = out.body || {};
   const clean = { ok: !!b.ok };
@@ -74,7 +76,7 @@ async function handler(req, res) {
     if (Number.isFinite(Number(b.retryAfter))) clean.retryAfter = Number(b.retryAfter);
   } else {
     if (Number.isFinite(Number(b.expiresIn))) clean.expiresIn = Number(b.expiresIn);
-    if (b.via === 'telegram') clean.via = 'telegram';
+    if (b.via === 'telegram' || b.via === 'whatsapp') clean.via = b.via;
     if (b.needStart === true && typeof b.tgUrl === 'string' &&
         /^https:\/\/t\.me\/[A-Za-z0-9_]{3,64}\?start=[A-Za-z0-9_-]{1,64}$/.test(b.tgUrl)) {
       clean.needStart = true;
