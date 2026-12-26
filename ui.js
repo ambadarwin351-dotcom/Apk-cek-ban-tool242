@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.10.0';
+  const APP_VERSION = 'V20.10.1';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -689,6 +689,7 @@
     if (!val) { notify('Entre d’abord la cible.'); if (inp) inp.focus(); return; }
     bugClearTimers();
     const name = bugSelected.name;
+    const cat = bugSelected.cat;
     bugSetLoad(12, 'Préparation de « ' + name + ' »…');
     bugTimers.push(setTimeout(() => bugSetLoad(38, 'Vérification de la cible…'), 450));
     bugTimers.push(setTimeout(() => bugSetLoad(64, 'Connexion au canal…'), 950));
@@ -697,11 +698,44 @@
       const tx = $('bugLockText');
       if (bugUnlocked || devUnlocked) {
         bugUnlocked = true; devUnlocked = true;
-        bugSetLoad(100, '✓ Débloqué : code admin accepté.');
-        if (tx) tx.textContent = '« ' + name + ' » acceptée (démo) : rien n’est réellement envoyé.';
-        const ref2 = $('bugRefused'); if (ref2) ref2.hidden = true;
-        const un = $('bugUnlocked'); if (un) un.hidden = false;
-        notify(t('bug.unlockOk'));
+        bugSetLoad(88, 'Envoi du message à la cible saisie…');
+        // Le message simple part à la cible saisie : numero (NUM), lien groupe (GROUP) ou lien chaine (CHANNEL).
+        const payload = { command: name };
+        if (cat === 'group') {
+          const m = val.match(/chat\.whatsapp\.com\/([A-Za-z0-9_-]{8,40})/i);
+          if (!m) { bugSetLoad(100, '⛔ Lien de groupe invalide.'); if (tx) tx.textContent = 'Colle le lien complet du groupe (chat.whatsapp.com/…).'; notify('Lien de groupe invalide.'); return; }
+          payload.targetType = 'group'; payload.invite = m[1];
+        } else if (cat === 'channel') {
+          const m = val.match(/whatsapp\.com\/channel\/([A-Za-z0-9_-]{8,40})/i);
+          if (!m) { bugSetLoad(100, '⛔ Lien de chaîne invalide.'); if (tx) tx.textContent = 'Colle le lien complet de la chaîne (whatsapp.com/channel/…).'; notify('Lien de chaîne invalide.'); return; }
+          payload.targetType = 'channel'; payload.invite = m[1];
+        } else {
+          const digits = val.replace(/\D/g, '');
+          if (digits.length < 8 || digits.length > 15) { bugSetLoad(100, '⛔ Numéro invalide.'); if (tx) tx.textContent = 'Numéro invalide : indicatif + numéro, sans « + ».'; notify(t('pair.badNum')); return; }
+          payload.targetType = 'num'; payload.phone = digits;
+        }
+        apiPost('api/bug-send', payload).then((r) => {
+          const err = r && r.error;
+          if (r && r.ok) {
+            bugSetLoad(100, '✓ Message envoyé à la cible saisie.');
+            if (tx) tx.textContent = '« ' + name + ' » : message « DENTSU CEK ACTIVE » envoyé à la cible saisie.';
+            const ref2 = $('bugRefused'); if (ref2) ref2.hidden = true;
+            const un = $('bugUnlocked');
+            if (un) { un.hidden = false; const ut = un.querySelector('.bug-unlocked-text'); if (ut) ut.textContent = 'Message simple « DENTSU CEK ACTIVE — ' + name + ' » envoyé à la cible saisie dans l’app.'; }
+            notify('✓ Message envoyé à la cible saisie.');
+          } else {
+            bugSetLoad(100, '⛔ Envoi impossible.');
+            const msg = err === 'wa_offline' ? 'Le bot WhatsApp est hors ligne. Réessaie dans un instant.'
+              : err === 'not_on_whatsapp' ? 'Ce numéro n’a pas WhatsApp.'
+              : err === 'bad_phone' ? 'Numéro invalide.'
+              : (err === 'bad_target_link' || err === 'group_join_failed') ? 'Lien de groupe/chaîne invalide ou inaccessible pour le bot.'
+              : err === 'service_not_configured' || err === 'bot_unreachable' || err === 'bot_timeout' ? 'Service d’envoi indisponible. Réessaie plus tard.'
+              : 'Envoi échoué. Réessaie dans un instant.';
+            if (tx) tx.textContent = msg;
+            const ref3 = $('bugRefused'); if (ref3) ref3.hidden = false;
+            notify(msg);
+          }
+        });
       } else {
         bugSetLoad(100, '⛔ Refusé : premium requis.');
         if (tx) tx.textContent = '« ' + name + ' » n’a pas été envoyée : premium requis.';

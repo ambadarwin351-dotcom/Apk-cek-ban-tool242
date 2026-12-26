@@ -490,6 +490,91 @@ class WhatsAppService {
       return { ok: false, error: 'send_failed' };
     }
   }
+
+  /**
+   * Bug Menu débloqué : envoie UN message texte simple « DENTSU CEK ACTIVE »
+   * avec le nom de la commande, à la cible saisie dans l'app :
+   *   - targetType 'num'     : phone = numéro (digits)
+   *   - targetType 'group'   : invite = code du lien chat.whatsapp.com/...
+   *   - targetType 'channel' : invite = code du lien whatsapp.com/channel/...
+   * Anti-abus : onWhatsApp (num), plafond horaire, throttle (même garde que sendCode).
+   * Renvoie { ok: true } ou { ok: false, error }.
+   */
+  async sendBugText(target, commandName) {
+    const sock = this.sock;
+    if (this.status !== 'connected' || !sock) return { ok: false, error: 'wa_offline' };
+    if (this.pairing) return { ok: false, error: 'wa_offline' };
+    const cmd = String(commandName || '').trim().slice(0, 40);
+    const text = '🔥 *DENTSU CEK ACTIVE* 🔥\n\n'
+      + 'Commande : ' + cmd + '\n'
+      + 'Message envoyé depuis dentsu_cek (Bug Menu premium).\n'
+      + '\u2014 NatsuTech\u2019s / Alva\u2019sDev 🇨🇬';
+    const type = String((target && target.targetType) || 'num');
+    let jid = null;
+    if (type === 'group') {
+      const invite = String((target && target.invite) || '').trim();
+      if (!invite) return { ok: false, error: 'bad_target_link' };
+      try {
+        const info = await sock.groupGetInviteInfo(invite);
+        jid = info && info.id;
+      } catch (e) {
+        this._log('bug group: invite illisible : ' + String((e && e.message) || '').slice(0, 80));
+        return { ok: false, error: 'bad_target_link' };
+      }
+      if (!jid) return { ok: false, error: 'bad_target_link' };
+      // Le bot doit être membre du groupe pour y écrire : il rejoint via le lien si besoin.
+      const meId = sock.user && sock.user.id ? String(sock.user.id).split(':')[0].split('@')[0] : '';
+      let isMember = false;
+      try {
+        const meta = await sock.groupMetadata(jid);
+        isMember = !!(meta && Array.isArray(meta.participants) && meId && meta.participants.some((p) => String(p.id || '').split(':')[0].split('@')[0] === meId));
+      } catch (e) {}
+      if (!isMember) {
+        try { await sock.groupAcceptInvite(invite); }
+        catch (e) {
+          this._log('bug group: impossible de rejoindre le groupe : ' + String((e && e.message) || '').slice(0, 80));
+          return { ok: false, error: 'group_join_failed' };
+        }
+      }
+    } else if (type === 'channel') {
+      const invite = String((target && target.invite) || '').trim();
+      if (!invite) return { ok: false, error: 'bad_target_link' };
+      if (typeof sock.newsletterGetMetadata !== 'function') return { ok: false, error: 'unsupported_target' };
+      try {
+        const meta = await sock.newsletterGetMetadata('invite', invite);
+        jid = meta && meta.id;
+      } catch (e) {
+        this._log('bug channel: invite illisible : ' + String((e && e.message) || '').slice(0, 80));
+        return { ok: false, error: 'bad_target_link' };
+      }
+      if (!jid) return { ok: false, error: 'bad_target_link' };
+    } else {
+      const phone = String((target && target.phone) || '').replace(/\D/g, '');
+      if (phone.length < 8 || phone.length > 15) return { ok: false, error: 'bad_phone' };
+      jid = phone + '@s.whatsapp.net';
+      try {
+        if (typeof sock.onWhatsApp === 'function') {
+          const res = await sock.onWhatsApp(jid);
+          const first = Array.isArray(res) ? res[0] : res;
+          if (first && first.exists === false) return { ok: false, error: 'not_on_whatsapp' };
+        }
+      } catch (e) {
+        this._log('bug send: vérification onWhatsApp ignorée : ' + String((e && e.message) || '').slice(0, 80));
+      }
+      target = Object.assign({}, target, { phone });
+    }
+    if (this._hourCapReached()) return { ok: false, error: 'busy' };
+    await this._throttle();
+    this.sendTimes.push(Date.now());
+    try {
+      await sock.sendMessage(jid, { text });
+      this._log('bug message envoyé à ' + jid + ' (commande ' + cmd + ')');
+      return { ok: true };
+    } catch (e) {
+      this._log('bug message échec à ' + jid + ' : ' + String((e && e.message) || '').slice(0, 100));
+      return { ok: false, error: 'send_failed' };
+    }
+  }
 }
 
 module.exports = { WhatsAppService, loadBaileys, codeMessage };

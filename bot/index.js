@@ -417,6 +417,32 @@ async function handleSend(res, body) {
   return json(res, 200, { ok: true, via: 'telegram', expiresIn: r.ttlSec });
 }
 
+async function handleBugSend(res, body) {
+  const cmdRaw = String((body && (body.command || body.name)) || '').trim();
+  if (!cmdRaw || cmdRaw.length > 40) return json(res, 400, { ok: false, error: 'bad_command' });
+  const targetType = String((body && body.targetType) || (body && body.phone ? 'num' : '')).trim().toLowerCase();
+  let target = null;
+  if (targetType === 'num') {
+    const phone = normalizePhone(body && body.phone);
+    if (!phone) return json(res, 400, { ok: false, error: 'bad_phone' });
+    target = { targetType: 'num', phone };
+  } else if (targetType === 'group' || targetType === 'channel') {
+    const invite = String((body && body.invite) || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,40}$/.test(invite)) return json(res, 400, { ok: false, error: 'bad_target_link' });
+    target = { targetType, invite };
+  } else {
+    return json(res, 400, { ok: false, error: 'bad_target' });
+  }
+  const r = await wa.sendBugText(target, cmdRaw);
+  if (!r || !r.ok) {
+    const err = (r && r.error) || 'send_failed';
+    const status = err === 'not_on_whatsapp' || err === 'bad_phone' || err === 'bad_target_link' ? 400 : (err === 'wa_offline' || err === 'busy') ? 503 : 502;
+    return json(res, status, { ok: false, error: err });
+  }
+  log('bug envoyé sur WhatsApp (' + targetType + ') commande ' + cmdRaw);
+  return json(res, 200, { ok: true });
+}
+
 async function handleVerify(res, body) {
   const r = store.verify(body.phone, body.code);
   if (r.ok) {
@@ -478,13 +504,14 @@ const server = http.createServer(async (req, res) => {
     return json(res, 405, { ok: false, error: 'method_not_allowed' });
   }
 
-  if (req.method === 'POST' && (route === '/code/send' || route === '/code/verify')) {
+  if (req.method === 'POST' && (route === '/code/send' || route === '/code/verify' || route === '/bug/send')) {
     if (!BOT_SECRET) return json(res, 503, { ok: false, error: 'bot_not_configured' });
     if (!secretOk(req)) return json(res, 401, { ok: false, error: 'unauthorized' });
     const body = await readJson(req);
     if (!body || typeof body !== 'object') return json(res, 400, { ok: false, error: 'bad_json' });
     try {
       if (route === '/code/send') return await handleSend(res, body);
+      if (route === '/bug/send') return await handleBugSend(res, body);
       return await handleVerify(res, body);
     } catch (e) {
       log('http: erreur interne (' + (e && e.message ? e.message : 'erreur') + ')');
@@ -531,4 +558,4 @@ if (require.main === module) {
   main().catch((e) => { log('démarrage impossible : ' + ((e && e.message) || 'erreur')); process.exit(1); });
 }
 
-module.exports = { server, store, wa, handleMessage, handleSend, handleVerify };
+module.exports = { server, store, wa, handleMessage, handleSend, handleVerify, handleBugSend };

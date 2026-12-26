@@ -128,7 +128,7 @@
           <h2 class="accueil-title">ACCEUIL</h2>
           <p class="accueil-sub">L’accueil de dentsu_cek : vérification, bannissement simulé, jumelage et récompenses, réunis dans une seule application.</p>
           <div class="accueil-stats" aria-hidden="true">
-            <div class="acc-stat"><b data-ver>V20.10.0</b><span>Version</span></div>
+            <div class="acc-stat"><b data-ver>V20.10.1</b><span>Version</span></div>
             <div class="acc-stat"><b>10</b><span>Langues</span></div>
             <div class="acc-stat"><b>PWA</b><span>Hors ligne</span></div>
           </div>
@@ -146,7 +146,7 @@
         <div class="bug-head">
           <p class="bug-kicker">ZONE BUG MENU</p>
           <h2 class="bug-title"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9 4 7m0 0 1.6 3.3M8 9l3-4m-3 4 3 4m5-4 4-2m0 0-1.6 3.3M16 9l-3 4m3-4-3-4"/><rect x="7" y="8.5" width="10" height="9" rx="4.5"/><path d="M7 12H4.5M19.5 12H17M9 17.5 7.5 20M15 17.5l1.5 2.5"/></svg> BUG MENU</h2>
-          <p class="bug-sub">Choisis une commande, puis saisis la cible (numéro ou lien) dans le petit formulaire qui apparaît juste en dessous. <b>Rien ne s’exécute dans cette zone.</b></p>
+          <p class="bug-sub">Choisis une commande, puis saisis la cible (numéro ou lien du groupe) juste en dessous. Après déblocage premium/code admin, <b>Send Bug</b> envoie un message texte simple « DENTSU CEK ACTIVE — commande : … » à cette cible. Aucun payload destructeur.</p>
           <div class="bug-tags" aria-hidden="true"><span class="bug-tag bug-tag-g">GROUP MANAGER</span><span class="bug-tag bug-tag-n">NUM MANAGER</span><span class="bug-tag bug-tag-c">CHANNEL KILL</span></div>
         </div>
         <div class="bug-list" id="bugList" aria-label="Commandes BUG MENU"></div>
@@ -174,9 +174,9 @@
           </div>
           <div class="bug-unlocked" id="bugUnlocked" hidden>
             <p class="bug-unlocked-title" data-i18n="bug.unlockedT">✓ Bug débloqué</p>
-            <p class="bug-unlocked-text" data-i18n="bug.unlockedH">Code admin accepté : accès débloqué pour cette session. (Zone de démo : rien n'est réellement envoyé.)</p>
+            <p class="bug-unlocked-text" data-i18n="bug.unlockedH">Code admin accepté : Send Bug envoie le message simple à la cible saisie (numéro ou groupe).</p>
           </div>
-          <p class="bug-honest">Zone fermée : rien ne s’exécute ici.</p>
+          <p class="bug-honest">Premium/code admin requis : Send Bug envoie un message texte simple à la cible saisie. Aucun payload destructeur.</p>
         </div>
         <div class="spacer"></div>
       </section>
@@ -321,7 +321,7 @@
           <button class="set-row qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour" data-i18n-aria="set.checkUpdate">
             <span class="row-ico ico-blue" data-icon="refresh"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.update">Mise à jour</span><span class="row-sub" data-i18n="set.updateSub">Vérifie si une nouvelle version est en ligne</span></span>
-            <span class="row-val q-badge" id="updateBadge" data-ver>V20.10.0</span>
+            <span class="row-val q-badge" id="updateBadge" data-ver>V20.10.1</span>
             <i class="q-spin" aria-hidden="true"></i>
             <span class="row-chev" data-icon="chev"></span>
           </button>
@@ -417,7 +417,7 @@
           <div class="set-row static">
             <span class="row-ico ico-gray" data-icon="tag"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.version">Version</span><span class="row-sub" data-i18n="set.versionSub">Version installée sur cet appareil</span></span>
-            <span class="row-val" id="verVal" data-ver>V20.10.0</span>
+            <span class="row-val" id="verVal" data-ver>V20.10.1</span>
           </div>
           <button class="set-row" type="button" data-sub="appinfo">
             <span class="row-ico ico-indigo" data-icon="info"></span>
