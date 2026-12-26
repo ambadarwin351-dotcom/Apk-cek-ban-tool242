@@ -27,7 +27,8 @@
   const DEV_PIECE_CODE = ALVA_CODE;
   const DEV_PIECE_GAIN = 500;          // pièces ajoutées à chaque clic sur « get piece »
   const TG_BOT_URL = 'https://t.me/dentsu_project_bot'; // discussion Telegram du bot (revoir le code)
-  const DEV_WHATSAPP = 'https://wa.me/242053323191';
+  const OWNER_NUMBER = '242065141056'; // dentsu'project — numéro officiel du projet
+  const DEV_WHATSAPP = 'https://wa.me/' + OWNER_NUMBER;
   const DEV_CHANNEL = 'https://whatsapp.com/channel/0029VbCIxciCsU9YqWtYas0g';
   const SHARE_URL = 'https://www.mediafire.com/file/ycpsqbe3fqqhlc8/%E2%98%99_%F0%9D%90%B9%F0%9D%91%9F%F0%9D%91%92%F0%9D%91%9F_%F0%9D%90%B4%F0%9D%91%9D%F0%9D%91%98_%F0%9D%90%B5%F0%9D%91%8E%F0%9D%91%9B_%F0%9D%91%8A%E2%84%8E%F0%9D%91%8E%F0%9D%91%A1%F0%9D%91%A0%F0%9D%91%8E%F0%9D%91%9D%F0%9D%91%9D_.apk/file';
 
@@ -378,8 +379,6 @@
   }
 
   function updateTabAccess() {
-    const tab = document.querySelector('#tabbar .tab[data-tab="ban"]');
-    if (tab) tab.hidden = false;
     renderBanBadge();
   }
 
@@ -597,9 +596,139 @@
     });
   }
 
+
+  /* ===================== BUG MENU (zone premium verrouillée) =====================
+   * Interface fermée : AUCUNE commande ne s'exécute, rien n'est envoyé.
+   * Clic sur une commande -> formulaire selon la cible (groupe / numéro / chaîne)
+   * -> bouton EXÉCUTER -> animation puis mur premium. */
+  const BUG_ICONS = {
+    bulldozer: '<path d="M3 17h11l2-5h3l2 5"/><path d="M8 17V9h5l2 3"/><circle cx="7" cy="19" r="1.8"/><circle cx="17" cy="19" r="1.8"/><path d="M3 21h18"/>',
+    crashinvisible: '<path d="M3 3l18 18"/><path d="M10.6 5.9A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7a13.6 13.6 0 0 1-2.6 3.2M6.6 6.9C4.2 8.3 2.6 10.6 2 12c1 2.5 5 7 10 7 1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    freezerui: '<path d="M12 3v18M4.5 7l15 10M19.5 7l-15 10"/><path d="m9 5 3-2 3 2M9 19l3 2 3-2"/>',
+    ioskiller: '<rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/><path d="m9.5 7 5 5M14.5 7l-5 5"/>',
+    nullhard: '<path d="M4 4h16v16H4z"/><path d="M5 5l14 14M19 5L5 19"/>',
+    delayghost: '<path d="M12 4a8 8 0 1 1-5.6 2.3"/><path d="M6 3v4h4"/><path d="M12 8v4l3 2"/>',
+    crashgc: '<path d="M12 3l9 16H3z"/><path d="M12 10v5M12 18.2v.1"/>',
+    fcgc: '<path d="M5 20 12 4l7 16"/><path d="M8.2 14h7.6"/><path d="m10 10 4 4M14 10l-4 4"/>',
+    bangc: '<path d="M12 3 5 6v5.5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5V6l-7-3z"/><path d="m9.3 9.5 5.4 5.4M14.7 9.5l-5.4 5.4"/>',
+    killch: '<path d="M4 11.5v1l4 1 9 3.5v-10L8 10.5l-4 1z"/><path d="M8 13.5v4a2 2 0 0 0 4 0v-2.6"/><path d="m18 6 3 3M21 6l-3 3"/>',
+    blockch: '<path d="M4 11v2l4 1 9 3.5v-10L8 10l-4 1z"/><circle cx="12" cy="12" r="9"/><path d="M18.5 5.5 5.5 18.5"/>'
+  };
+  function bugIcon(k) {
+    const key = String(k || '').replace(/-/g, '');
+    return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (BUG_ICONS[key] || BUG_ICONS.bulldozer) + '</svg>';
+  }
+  // cat = GROUP MANAGER (lien groupe) | NUM MANAGER (numéro) | CHANNEL KILL (chaîne)
+  const BUG_COMMANDS = [
+    { id: 'bulldozer',     name: 'bulldozer',     cat: 'group',   catLabel: 'GROUP MANAGER', desc: 'Impact de masse sur un groupe WhatsApp.' },
+    { id: 'crash-invisible', name: 'crash-invisible', cat: 'num', catLabel: 'NUM MANAGER',   desc: 'Crash fantôme, invisible dans la discussion.' },
+    { id: 'freezer-ui',    name: 'freezer-ui',    cat: 'num',     catLabel: 'NUM MANAGER',   desc: 'Gèle l’interface de l’appareil ciblé.' },
+    { id: 'ios-killer',    name: 'ios-killer',    cat: 'num',     catLabel: 'NUM MANAGER',   desc: 'Payload agressif pensé pour les iPhone.' },
+    { id: 'null-hard',     name: 'null-hard',     cat: 'num',     catLabel: 'NUM MANAGER',   desc: 'Corruption dure, retour à zéro forcé.' },
+    { id: 'delay-ghost',   name: 'delay-ghost',   cat: 'num',     catLabel: 'NUM MANAGER',   desc: 'Ralentissement fantôme, délai maximal.' },
+    { id: 'crash-gc',      name: 'crash-gc',      cat: 'group',   catLabel: 'GROUP MANAGER', desc: 'Crash total du groupe visé.' },
+    { id: 'fc-gc',         name: 'fc-gc',         cat: 'group',   catLabel: 'GROUP MANAGER', desc: 'Force-close du groupe WhatsApp.' },
+    { id: 'ban-gc',        name: 'ban-gc',        cat: 'group',   catLabel: 'GROUP MANAGER', desc: 'Bannissement groupé des membres.' },
+    { id: 'kill-ch',       name: 'kill-ch',       cat: 'channel', catLabel: 'CHANNEL KILL',  desc: 'Neutralise une chaîne WhatsApp.' },
+    { id: 'block-ch',      name: 'block-ch',      cat: 'channel', catLabel: 'CHANNEL KILL',  desc: 'Bloque durablement une chaîne WhatsApp.' }
+  ];
+  const BUG_CAT_CLASS = { group: 'bug-tag-g', num: 'bug-tag-n', channel: 'bug-tag-c' };
+  const BUG_FORM = {
+    group:   { lbl: 'Lien du groupe WhatsApp', ph: 'Colle le lien du groupe (chat.whatsapp.com/…)', inputmode: 'url', type: 'url' },
+    num:     { lbl: 'Numéro du téléphone', ph: 'Ex. : 242 06 123 4567 (indicatif inclus)', inputmode: 'tel', type: 'tel' },
+    channel: { lbl: 'Lien ou @ de la chaîne WhatsApp', ph: 'Colle le lien de la chaîne ou son @', inputmode: 'url', type: 'text' }
+  };
+  let bugSelected = null;
+  let bugTimers = [];
+  function bugClearTimers() { bugTimers.forEach(clearTimeout); bugTimers = []; }
+  function bugSetLoad(pct, txt) {
+    const f = $('bugLoadFill'); const t = $('bugLoadTxt');
+    if (f) f.style.width = pct + '%';
+    if (t && txt) t.textContent = txt;
+  }
+  function bugRenderList() {
+    const list = $('bugList'); if (!list) return;
+    list.innerHTML = BUG_COMMANDS.map((c) =>
+      '<button type="button" class="bug-item" data-bug="' + c.id + '" aria-label="' + esc(c.name) + '">' +
+        '<span class="bug-ico" aria-hidden="true">' + bugIcon(c.id) + '</span>' +
+        '<span class="bug-item-name">' + esc(c.name) + '</span>' +
+      '</button>').join('');
+    list.querySelectorAll('.bug-item').forEach((b) => {
+      b.addEventListener('click', () => bugSelect(b.getAttribute('data-bug')));
+    });
+  }
+  function bugSelect(id) {
+    const cmd = BUG_COMMANDS.find((c) => c.id === id); if (!cmd) return;
+    bugSelected = cmd;
+    bugClearTimers();
+    document.querySelectorAll('.bug-item').forEach((b) => b.classList.toggle('is-on', b.getAttribute('data-bug') === id));
+    const form = $('bugCmdForm'); const catEl = $('bugCmdCat'); const lbl = $('bugCmdLbl'); const inp = $('bugCmdInput');
+    const meta = BUG_FORM[cmd.cat];
+    if (catEl) catEl.textContent = cmd.catLabel + ' · ' + cmd.name;
+    if (lbl) lbl.textContent = meta.lbl;
+    if (inp) { inp.type = meta.type; inp.inputMode = meta.inputmode; inp.placeholder = meta.ph; inp.value = ''; }
+    if (form) form.hidden = false;
+    const lt = $('bugLockTitle'); if (lt) lt.textContent = 'PREMIUM REQUIS';
+    const tx = $('bugLockText');
+    if (tx) tx.textContent = 'Commande « ' + cmd.name + ' » sélectionnée. Saisis la cible ci-dessus : le lancement demandera l’abonnement premium. Rien ne s’exécute ici.';
+    bugSetLoad(8, 'Cible « ' + cmd.catLabel + ' » prête — saisis-la ci-dessus.');
+    const card = $('bugLockCard'); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (inp) setTimeout(() => { try { inp.focus(); } catch (e) {} }, 350);
+  }
+  function bugExec() {
+    if (!bugSelected) { notify('Sélectionne d’abord une commande.'); return; }
+    const inp = $('bugCmdInput');
+    const val = inp ? inp.value.trim() : '';
+    if (!val) { notify('Entre d’abord la cible.'); if (inp) inp.focus(); return; }
+    bugClearTimers();
+    const name = bugSelected.name;
+    bugSetLoad(12, 'Préparation de « ' + name + ' »…');
+    bugTimers.push(setTimeout(() => bugSetLoad(38, 'Vérification de la cible…'), 450));
+    bugTimers.push(setTimeout(() => bugSetLoad(64, 'Connexion au canal premium…'), 950));
+    bugTimers.push(setTimeout(() => bugSetLoad(86, 'Contrôle de l’abonnement…'), 1450));
+    bugTimers.push(setTimeout(() => {
+      bugSetLoad(100, 'Accès refusé : abonnement premium requis.');
+      const tx = $('bugLockText');
+      if (tx) tx.textContent = '« ' + name + ' » ne s’est pas exécutée. Abonne-toi au premium pour l’utiliser quand la fonction sera activée.';
+      notify('Premium requis — rien ne s’exécute dans le BUG MENU.');
+    }, 1950));
+  }
+  function bindBugMenu() {
+    bugRenderList();
+    const exec = $('bugExecBtn'); if (exec) exec.onclick = bugExec;
+    const inp = $('bugCmdInput');
+    if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bugExec(); } });
+    const sub = $('bugSubscribeBtn');
+    if (sub) sub.onclick = () => {
+      notify('Abonnement premium bientôt disponible — aucune commande ne s’exécute pour le moment.');
+      bugSetLoad(100, 'Premium : ouverture des abonnements prochainement.');
+    };
+    document.querySelectorAll('[data-goto-tab]').forEach((b) => {
+      b.addEventListener('click', () => showTab(b.getAttribute('data-goto-tab')));
+    });
+    const fc = $('fuseModeCheck'); if (fc) fc.onclick = () => setFuseMode('check');
+    const fb = $('fuseModeBan');
+    if (fb) fb.onclick = () => {
+      if (!isVerified()) { requireAccount(); return; }
+      setFuseMode('ban');
+    };
+  }
+
   /* ===================== Barre du bas / pages ===================== */
-  const PAGES = { home: 'page-home', ban: 'page-ban', rewards: 'page-rewards', pair: 'page-pair', settings: 'page-settings' };
+  const PAGES = { home: 'page-home', rewards: 'page-rewards', acceuil: 'page-acceuil', pair: 'page-pair', bug: 'page-bug', settings: 'page-settings' };
   let currentTab = 'home';
+  let fuseMode = 'check';
+  function applyFuseMode() {
+    const zone = $('banModeZone'); const btnCheck = $('checkBtn');
+    const btnBan = $('fuseModeBan'); const btnChk = $('fuseModeCheck');
+    const isBan = fuseMode === 'ban';
+    if (zone) zone.hidden = !isBan;
+    if (btnCheck) btnCheck.hidden = isBan;
+    if (btnChk) { btnChk.classList.toggle('is-on', !isBan); btnChk.setAttribute('aria-selected', String(!isBan)); }
+    if (btnBan) { btnBan.classList.toggle('is-on', isBan); btnBan.setAttribute('aria-selected', String(isBan)); }
+    paintBanReady();
+  }
+  function setFuseMode(m) { fuseMode = m === 'ban' ? 'ban' : 'check'; applyFuseMode(); }
 
   // Spotlight (V20.7.7) : halo lumineux rond qui glisse vers l'onglet actif.
   function moveTabGlow() {
@@ -617,9 +746,9 @@
   }
 
   function showTab(name, opts) {
+    if (name === 'ban') name = 'home';
     if (!PAGES[name]) name = 'home';
-    // L'onglet BAN est visible, mais la page demande d'abord un compte vérifié.
-    if (name === 'ban' && !isVerified()) { requireAccount(); return; }
+    if (name === 'home' && fuseMode === 'ban' && !isVerified()) { requireAccount(); return; }
     currentTab = name;
     Object.keys(PAGES).forEach((k) => {
       const p = $(PAGES[k]);
@@ -641,7 +770,7 @@
     if (m) m.hidden = true;
     // Le bouton Login n'apparaît en haut à droite que sur la page Setting.
     document.body.classList.toggle('tab-settings', name === 'settings');
-    if (name === 'ban') paintBanReady();
+    if (name === 'home') paintBanReady();
     if (name === 'rewards') renderRewards();
     if (name === 'pair') { paintPairResume(); }
     if (currentTab !== 'pair') stopPairPoll();
@@ -794,7 +923,7 @@
         updateTabAccess();
         notify(t('login.loggedOut'));
         closeSheet();
-        if (currentTab === 'ban') showTab('home');
+        if (fuseMode === 'ban') setFuseMode('check');
       };
       $('loginOkBtn').onclick = () => closeSheet();
       return;
@@ -1012,7 +1141,7 @@
     // Crédits déjà rechargés : la page BAN suffit, inutile de demander une recharge.
     if (mode !== 'confirm' && S.banCredits > 0) {
       closeSheet();
-      showTab('ban');
+      showTab('home'); setFuseMode('ban');
       return;
     }
 
@@ -1038,7 +1167,7 @@
         updateTabAccess();
         closeSheet();
         notify(t('ban.packDone'));
-        showTab('ban');
+        showTab('home'); setFuseMode('ban');
       };
       $('banCancelBtn').onclick = () => closeSheet();
       return;
@@ -1079,7 +1208,7 @@
         updateTabAccess();
         closeSheet();
         notify(t('ban.premiumOk'));
-        showTab('ban');
+        showTab('home'); setFuseMode('ban');
       } else {
         premErr.textContent = t('ban.premiumWrong');
         try { premInput.select(); } catch (e) {}
@@ -1200,8 +1329,8 @@
   /* ===================== BAN WHATSAPP : page + animation (démonstration) =====================
    * L'animation est simulée de bout en bout : rien n'est envoyé à Meta et aucun numéro
    * n'est banni. Elle sert uniquement à montrer le déroulé (scan, signalement, script). */
-  const banCc = $('banCc');
-  const banNum = $('banNum');
+  const banCc = $('cc');
+  const banNum = $('num');
   const banGo = $('banBtn');
   // w = numéro du mot (banx.w1..w5), l = ligne du journal (banx.log[0..9]) : tout suit la langue.
   const BAN_FX_STEPS = [
@@ -1331,7 +1460,7 @@
   function leaveBanFx() {
     closeBanFx();
     updateTabAccess();
-    if (currentTab === 'ban') paintBanReady();
+    if (currentTab === 'home') paintBanReady();
   }
 
   function startBanFx(full, shown) {
@@ -1969,6 +2098,8 @@
       b.addEventListener('click', () => showTab(b.getAttribute('data-tab')));
     });
     bindPair();
+    bindBugMenu();
+    applyFuseMode();
     // Spotlight : halo recalculé après rotation / redimensionnement.
     let glowRaf = null;
     window.addEventListener('resize', () => {
@@ -2052,7 +2183,7 @@
       });
       digits(banCc, 4);
       digits(banNum, 14);
-      const row = $('banPhoneRow');
+      const row = $('ccBox');
       if (row) {
         [banCc, banNum].forEach((el) => {
           el.addEventListener('focus', () => row.classList.add('focus'));
@@ -2133,7 +2264,7 @@
     if (banBtn) {
       banBtn.onclick = () => {
         if (!requireAccount()) return;
-        showTab('ban');
+        showTab('home'); setFuseMode('ban');
       };
     }
 
