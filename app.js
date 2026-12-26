@@ -477,7 +477,7 @@ if ('serviceWorker' in navigator) {
 })();
 
 // ---------------- version, mise à jour en ligne, support dev, premium ----------------
-const APP_VERSION = 'V20.8.6';
+const APP_VERSION = 'V20.10.0';
 const DEV_WHATSAPP = 'https://wa.me/242065141056'; // dentsu'project — numéro officiel du projet
 
 // La version n'est écrite qu'ici (et dans sw.js) : tout élément [data-ver] l'affiche.

@@ -60,6 +60,7 @@
         <span></span><span></span><span></span>
       </button>
       <h1 class="brand" id="brand">dentsu_cek</h1>
+      <h1 class="brand brand-page-title" id="brandPageTitle" hidden>Paramètres</h1>
       <button class="login-btn" id="loginBtn" type="button" aria-label="Connexion" data-i18n-aria="login.title">
         <span class="login-ico" data-icon="user" aria-hidden="true"></span>
         <span id="loginLabel">Connexion</span>
@@ -127,7 +128,7 @@
           <h2 class="accueil-title">ACCEUIL</h2>
           <p class="accueil-sub">L’accueil de dentsu_cek : vérification, bannissement simulé, jumelage et récompenses, réunis dans une seule application.</p>
           <div class="accueil-stats" aria-hidden="true">
-            <div class="acc-stat"><b data-ver>V20.9.0</b><span>Version</span></div>
+            <div class="acc-stat"><b data-ver>V20.10.0</b><span>Version</span></div>
             <div class="acc-stat"><b>10</b><span>Langues</span></div>
             <div class="acc-stat"><b>PWA</b><span>Hors ligne</span></div>
           </div>
@@ -135,7 +136,7 @@
         <div class="acc-card"><div class="acc-ico acc-ico-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5V6l-7-3z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></div><div class="acc-body"><h3>CHECK BAN</h3><p>Vérifie si un numéro WhatsApp est actif ou banni, et lance le bannissement simulé quand ton portefeuille le permet.</p></div><button type="button" class="acc-open" data-goto-tab="home">Ouvrir</button></div>
         <div class="acc-card"><div class="acc-ico acc-ico-pair" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1l1.4-1.4"/></svg></div><div class="acc-body"><h3>PAIR BOT</h3><p>Relie un second numéro WhatsApp à Mob-X-Ultra avec un code à 8 caractères, sans compte.</p></div><button type="button" class="acc-open" data-goto-tab="pair">Ouvrir</button></div>
         <div class="acc-card"><div class="acc-ico acc-ico-rewards" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m12 7.2 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z"/></svg></div><div class="acc-body"><h3>RÉCOMPENSES</h3><p>Check-in quotidien et vidéo bonus pour gagner des pièces et débloquer tes bannissements.</p></div><button type="button" class="acc-open" data-goto-tab="rewards">Ouvrir</button></div>
-        <div class="acc-card acc-card-bug"><div class="acc-ico acc-ico-bug" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9 4 7m0 0 1.6 3.3M8 9l3-4m-3 4 3 4m5-4 4-2m0 0-1.6 3.3M16 9l-3 4m3-4-3-4"/><rect x="7" y="8.5" width="10" height="9" rx="4.5"/><path d="M7 12H4.5M19.5 12H17M9 17.5 7.5 20M15 17.5l1.5 2.5"/></svg></div><div class="acc-body"><h3>BUG MENU</h3><p>Zone premium verrouillée : aucune commande ne s’exécute ici. L’abonnement débloque l’accès quand la fonction sera activée.</p></div><button type="button" class="acc-open acc-open-bug" data-goto-tab="bug">Ouvrir</button></div>
+        <div class="acc-card acc-card-bug"><div class="acc-ico acc-ico-bug" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9 4 7m0 0 1.6 3.3M8 9l3-4m-3 4 3 4m5-4 4-2m0 0-1.6 3.3M16 9l-3 4m3-4-3-4"/><rect x="7" y="8.5" width="10" height="9" rx="4.5"/><path d="M7 12H4.5M19.5 12H17M9 17.5 7.5 20M15 17.5l1.5 2.5"/></svg></div><div class="acc-body"><h3>BUG MENU</h3><p>Zone fermée : aucune commande ne s’exécute ici.</p></div><button type="button" class="acc-open acc-open-bug" data-goto-tab="bug">Ouvrir</button></div>
         <div class="acc-card acc-card-sign"><div class="acc-body"><h3>made with ❤️ By Alva'sDev 🇨🇬</h3><p>NatsuTech’s / Alva’sDev 🇨🇬 — Dentsu Project. Le bannissement et le BUG MENU sont des simulations : aucun signalement réel n’est envoyé à WhatsApp/Meta, et aucune commande du BUG MENU ne s’exécute.</p></div></div>
         <div class="spacer"></div>
       </section>
@@ -143,26 +144,39 @@
       <!-- ======================= BUG MENU (premium verrouillé — rien ne s’exécute) ======================= -->
       <section class="page" id="page-bug" hidden>
         <div class="bug-head">
-          <p class="bug-kicker">ZONE RESTREINTE · ACCÈS PREMIUM</p>
+          <p class="bug-kicker">ZONE BUG MENU</p>
           <h2 class="bug-title"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9 4 7m0 0 1.6 3.3M8 9l3-4m-3 4 3 4m5-4 4-2m0 0-1.6 3.3M16 9l-3 4m3-4-3-4"/><rect x="7" y="8.5" width="10" height="9" rx="4.5"/><path d="M7 12H4.5M19.5 12H17M9 17.5 7.5 20M15 17.5l1.5 2.5"/></svg> BUG MENU</h2>
-          <p class="bug-sub">Arsenal verrouillé. <b>Rien ne s’exécute dans cette zone.</b> Choisis une commande pour voir l’interface prévue — le lancement demandera l’abonnement premium.</p>
+          <p class="bug-sub">Choisis une commande, puis saisis la cible (numéro ou lien) dans le petit formulaire qui apparaît juste en dessous. <b>Rien ne s’exécute dans cette zone.</b></p>
           <div class="bug-tags" aria-hidden="true"><span class="bug-tag bug-tag-g">GROUP MANAGER</span><span class="bug-tag bug-tag-n">NUM MANAGER</span><span class="bug-tag bug-tag-c">CHANNEL KILL</span></div>
         </div>
         <div class="bug-list" id="bugList" aria-label="Commandes BUG MENU"></div>
-        <div class="bug-lock-card" id="bugLockCard">
-          <div class="bug-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.2" r="1.6" fill="currentColor" stroke="none"/></svg></div>
-          <h3 class="bug-lock-title" id="bugLockTitle">PREMIUM REQUIS</h3>
-          <p class="bug-lock-text" id="bugLockText">Sélectionne une commande ci-dessus, puis saisis la cible. Le lancement demandera l’abonnement premium : rien ne s’exécute ici.</p>
+        <div class="bug-zone-simple" id="bugLockCard">
+          <p class="bug-simple-text" id="bugLockText">Choisis une commande ci-dessus.</p>
           <div class="bug-cmdform" id="bugCmdForm" hidden>
             <p class="bug-cmdform-cat" id="bugCmdCat"></p>
             <label class="bug-cmdform-lbl" id="bugCmdLbl" for="bugCmdInput"></label>
             <input class="bug-cmdform-input" id="bugCmdInput" dir="auto" autocomplete="off">
-            <button type="button" class="bug-exec" id="bugExecBtn">EXÉCUTER</button>
+            <button type="button" class="bug-exec" id="bugExecBtn">Send Bug</button>
           </div>
           <div class="bug-loadbar" aria-hidden="true"><i id="bugLoadFill"></i></div>
           <p class="bug-loadtxt" id="bugLoadTxt">En attente d’une commande…</p>
-          <button type="button" class="bug-subscribe" id="bugSubscribeBtn">S’abonner au premium</button>
-          <p class="bug-honest">Aucun envoi, aucun crash, aucun blocage réel : cette zone est une interface fermée.</p>
+          <div class="bug-refused" id="bugRefused" hidden>
+            <p class="bug-refused-title">⛔ Accès refusé</p>
+            <p class="bug-refused-text" id="bugRefusedText">Cette commande demande le premium. Active le premium pour l’utiliser — rien ne s’est exécuté.</p>
+            <a class="bug-contact-dev" id="bugContactDev" href="https://wa.me/242065141056" target="_blank" rel="noopener noreferrer">Contacter le Dev App</a>
+            <button type="button" class="bug-unlock-btn" id="bugUnlockBtn" data-i18n="bug.unlockBtn">Débloquer avec le code admin</button>
+            <div class="bug-unlock-form" id="bugUnlockForm" hidden>
+              <label for="bugUnlockInput" data-i18n="bug.unlockLbl">Code admin de l'app</label>
+              <input class="bug-unlock-input" id="bugUnlockInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="••••••••">
+              <button type="button" class="bug-unlock-apply" id="bugUnlockApply" data-i18n="bug.unlockApply">Valider le code</button>
+              <p class="bug-unlock-err" id="bugUnlockErr" role="alert"></p>
+            </div>
+          </div>
+          <div class="bug-unlocked" id="bugUnlocked" hidden>
+            <p class="bug-unlocked-title" data-i18n="bug.unlockedT">✓ Bug débloqué</p>
+            <p class="bug-unlocked-text" data-i18n="bug.unlockedH">Code admin accepté : accès débloqué pour cette session. (Zone de démo : rien n'est réellement envoyé.)</p>
+          </div>
+          <p class="bug-honest">Zone fermée : rien ne s’exécute ici.</p>
         </div>
         <div class="spacer"></div>
       </section>
@@ -188,6 +202,7 @@
             <p class="pair-err" id="pairErr" role="alert" hidden></p>
             <button class="name-btn pair-btn" id="pairGo" type="button"><span id="pairGoLbl" data-i18n="pair.go">Recevoir le code</span></button>
             <p class="pair-fine" data-i18n="pair.fine">Le code s’affiche ici. Tu le saisis dans WhatsApp, puis ton appareil est lié à Mob-X-Ultra.</p>
+            <p class="pair-help" data-i18n="pair.how">Écris ton numéro → reçois le code 8 caractères → WhatsApp › Appareils liés › Lier un appareil → colle le code. Le bot Mob-X-Ultra se connecte tout seul.</p>
           </div>
 
           <!-- 2. Préparation -->
@@ -298,20 +313,15 @@
 
       <!-- ======================= SETTING ======================= -->
       <section class="page" id="page-settings" hidden>
-        <header class="set-head">
-          <button class="set-back" id="setBack" type="button" aria-label="Retour" data-i18n-aria="nav.back">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-          </button>
-          <h2 class="set-title" data-i18n="tab.settings">Paramètres</h2>
-          <span class="set-head-sp" aria-hidden="true"></span>
-        </header>
+        <!-- Le titre « Paramètres » s'affiche dans la barre du haut (à la place de dentsu_cek),
+             géré en CSS/JS : pas de double en-tête dans la page. -->
 
         <p class="set-sec" data-i18n="set.secActions">Actions rapides</p>
         <div class="set-group">
           <button class="set-row qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour" data-i18n-aria="set.checkUpdate">
             <span class="row-ico ico-blue" data-icon="refresh"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.update">Mise à jour</span><span class="row-sub" data-i18n="set.updateSub">Vérifie si une nouvelle version est en ligne</span></span>
-            <span class="row-val q-badge" id="updateBadge" data-ver>V20.9.0</span>
+            <span class="row-val q-badge" id="updateBadge" data-ver>V20.10.0</span>
             <i class="q-spin" aria-hidden="true"></i>
             <span class="row-chev" data-icon="chev"></span>
           </button>
@@ -407,7 +417,7 @@
           <div class="set-row static">
             <span class="row-ico ico-gray" data-icon="tag"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.version">Version</span><span class="row-sub" data-i18n="set.versionSub">Version installée sur cet appareil</span></span>
-            <span class="row-val" id="verVal" data-ver>V20.9.0</span>
+            <span class="row-val" id="verVal" data-ver>V20.10.0</span>
           </div>
           <button class="set-row" type="button" data-sub="appinfo">
             <span class="row-ico ico-indigo" data-icon="info"></span>
@@ -439,7 +449,7 @@
         <button class="tab" type="button" data-tab="rewards" aria-label="Récompenses"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m12 7.2 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z"/></svg></span><span class="tab-lbl">Récompenses</span></button>
         <button class="tab" type="button" data-tab="pair" aria-label="Pair Bot"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1l1.4-1.4"/></svg></span><span class="tab-lbl">Pair Bot</span></button>
         <button class="tab" type="button" data-tab="bug" aria-label="Bug Menu"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9 4 7m0 0 1.6 3.3M8 9l3-4m-3 4 3 4m5-4 4-2m0 0-1.6 3.3M16 9l-3 4m3-4-3-4"/><rect x="7" y="8.5" width="10" height="9" rx="4.5"/><path d="M7 12H4.5M19.5 12H17M9 17.5 7.5 20M15 17.5l1.5 2.5"/></svg></span><span class="tab-lbl">Bug Menu</span></button>
-        <button class="tab" type="button" data-tab="settings" aria-label="Paramètres"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="tab-lbl">Paramètres</span></button>
+        <button class="tab" type="button" data-tab="settings" aria-label="Paramètres"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="tab-lbl">Paramètres</span></button>
       </div>
     </nav>
   </div>

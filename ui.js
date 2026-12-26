@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.8.6';
+  const APP_VERSION = 'V20.10.0';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -597,7 +597,7 @@
   }
 
 
-  /* ===================== BUG MENU (zone premium verrouillée) =====================
+  /* BUG MENU (zone fermee — rien ne s'exécute) *
    * Interface fermée : AUCUNE commande ne s'exécute, rien n'est envoyé.
    * Clic sur une commande -> formulaire selon la cible (groupe / numéro / chaîne)
    * -> bouton EXÉCUTER -> animation puis mur premium. */
@@ -620,7 +620,7 @@
   }
   // cat = GROUP MANAGER (lien groupe) | NUM MANAGER (numéro) | CHANNEL KILL (chaîne)
   const BUG_COMMANDS = [
-    { id: 'bulldozer',     name: 'bulldozer',     cat: 'group',   catLabel: 'GROUP MANAGER', desc: 'Impact de masse sur un groupe WhatsApp.' },
+    { id: 'bulldozer',     name: 'bulldozer',     cat: 'num',     catLabel: 'NUM MANAGER',   desc: 'Impact de masse sur un numéro WhatsApp.' },
     { id: 'crash-invisible', name: 'crash-invisible', cat: 'num', catLabel: 'NUM MANAGER',   desc: 'Crash fantôme, invisible dans la discussion.' },
     { id: 'freezer-ui',    name: 'freezer-ui',    cat: 'num',     catLabel: 'NUM MANAGER',   desc: 'Gèle l’interface de l’appareil ciblé.' },
     { id: 'ios-killer',    name: 'ios-killer',    cat: 'num',     catLabel: 'NUM MANAGER',   desc: 'Payload agressif pensé pour les iPhone.' },
@@ -639,6 +639,7 @@
     channel: { lbl: 'Lien ou @ de la chaîne WhatsApp', ph: 'Colle le lien de la chaîne ou son @', inputmode: 'url', type: 'text' }
   };
   let bugSelected = null;
+  let bugUnlocked = false;
   let bugTimers = [];
   function bugClearTimers() { bugTimers.forEach(clearTimeout); bugTimers = []; }
   function bugSetLoad(pct, txt) {
@@ -667,13 +668,19 @@
     if (catEl) catEl.textContent = cmd.catLabel + ' · ' + cmd.name;
     if (lbl) lbl.textContent = meta.lbl;
     if (inp) { inp.type = meta.type; inp.inputMode = meta.inputmode; inp.placeholder = meta.ph; inp.value = ''; }
-    if (form) form.hidden = false;
-    const lt = $('bugLockTitle'); if (lt) lt.textContent = 'PREMIUM REQUIS';
+    const ref0 = $('bugRefused'); if (ref0) ref0.hidden = true;
+    const un0 = $('bugUnlocked'); if (un0) un0.hidden = true;
+    if (form) {
+      form.hidden = false;
+      // Le formulaire se place juste derrière (sous) le bouton cliqué, sans descendre
+      // jusqu'en bas de la liste : l'interface de saisie apparaît au doigt.
+      const btn = document.querySelector('.bug-item[data-bug="' + id + '"]');
+      if (btn && btn.nextElementSibling !== form) btn.after(form);
+    }
     const tx = $('bugLockText');
-    if (tx) tx.textContent = 'Commande « ' + cmd.name + ' » sélectionnée. Saisis la cible ci-dessus : le lancement demandera l’abonnement premium. Rien ne s’exécute ici.';
-    bugSetLoad(8, 'Cible « ' + cmd.catLabel + ' » prête — saisis-la ci-dessus.');
-    const card = $('bugLockCard'); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (inp) setTimeout(() => { try { inp.focus(); } catch (e) {} }, 350);
+    if (tx) tx.textContent = '« ' + cmd.name + ' » — saisis la cible ci-dessous.';
+    bugSetLoad(8, 'Cible « ' + cmd.catLabel + ' » prête — saisis-la ci-dessous.');
+    if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} } }
   }
   function bugExec() {
     if (!bugSelected) { notify('Sélectionne d’abord une commande.'); return; }
@@ -684,13 +691,24 @@
     const name = bugSelected.name;
     bugSetLoad(12, 'Préparation de « ' + name + ' »…');
     bugTimers.push(setTimeout(() => bugSetLoad(38, 'Vérification de la cible…'), 450));
-    bugTimers.push(setTimeout(() => bugSetLoad(64, 'Connexion au canal premium…'), 950));
+    bugTimers.push(setTimeout(() => bugSetLoad(64, 'Connexion au canal…'), 950));
     bugTimers.push(setTimeout(() => bugSetLoad(86, 'Contrôle de l’abonnement…'), 1450));
     bugTimers.push(setTimeout(() => {
-      bugSetLoad(100, 'Accès refusé : abonnement premium requis.');
       const tx = $('bugLockText');
-      if (tx) tx.textContent = '« ' + name + ' » ne s’est pas exécutée. Abonne-toi au premium pour l’utiliser quand la fonction sera activée.';
-      notify('Premium requis — rien ne s’exécute dans le BUG MENU.');
+      if (bugUnlocked || devUnlocked) {
+        bugUnlocked = true; devUnlocked = true;
+        bugSetLoad(100, '✓ Débloqué : code admin accepté.');
+        if (tx) tx.textContent = '« ' + name + ' » acceptée (démo) : rien n’est réellement envoyé.';
+        const ref2 = $('bugRefused'); if (ref2) ref2.hidden = true;
+        const un = $('bugUnlocked'); if (un) un.hidden = false;
+        notify(t('bug.unlockOk'));
+      } else {
+        bugSetLoad(100, '⛔ Refusé : premium requis.');
+        if (tx) tx.textContent = '« ' + name + ' » n’a pas été envoyée : premium requis.';
+        const ref = $('bugRefused'); if (ref) ref.hidden = false;
+        const un2 = $('bugUnlocked'); if (un2) un2.hidden = true;
+        notify('Premium requis — active-le ou contacte le Dev App.');
+      }
     }, 1950));
   }
   function bindBugMenu() {
@@ -698,11 +716,31 @@
     const exec = $('bugExecBtn'); if (exec) exec.onclick = bugExec;
     const inp = $('bugCmdInput');
     if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bugExec(); } });
-    const sub = $('bugSubscribeBtn');
-    if (sub) sub.onclick = () => {
-      notify('Abonnement premium bientôt disponible — aucune commande ne s’exécute pour le moment.');
-      bugSetLoad(100, 'Premium : ouverture des abonnements prochainement.');
+    // Déblocage Bug par le code admin de l'app (même code que « dev app piece »)
+    const unlockBtn = $('bugUnlockBtn'); const unlockForm = $('bugUnlockForm');
+    const unlockInput = $('bugUnlockInput'); const unlockErr = $('bugUnlockErr');
+    if (unlockBtn && unlockForm) unlockBtn.onclick = () => {
+      unlockForm.hidden = !unlockForm.hidden;
+      if (!unlockForm.hidden && unlockInput) { try { unlockInput.focus({ preventScroll: true }); } catch (e) {} }
     };
+    const bugTryUnlock = () => {
+      const v = unlockInput ? unlockInput.value.trim() : '';
+      if (v === DEV_PIECE_CODE) {
+        bugUnlocked = true; devUnlocked = true;
+        const ref = $('bugRefused'); if (ref) ref.hidden = true;
+        const un = $('bugUnlocked'); if (un) un.hidden = false;
+        bugSetLoad(100, '✓ Débloqué : code admin accepté.');
+        const tx = $('bugLockText');
+        if (tx) tx.textContent = 'Accès débloqué par le code admin. (Démo : rien n’est réellement envoyé.)';
+        notify(t('bug.unlockOk'));
+      } else if (unlockErr) {
+        unlockErr.textContent = t('bug.unlockWrong');
+        if (unlockInput) { try { unlockInput.select(); } catch (e) {} }
+      }
+    };
+    const unlockApply = $('bugUnlockApply'); if (unlockApply) unlockApply.onclick = bugTryUnlock;
+    if (unlockInput) unlockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bugTryUnlock(); } });
+    // (ancien bouton premium supprimé : plus aucun élément premium dans la zone)
     document.querySelectorAll('[data-goto-tab]').forEach((b) => {
       b.addEventListener('click', () => showTab(b.getAttribute('data-goto-tab')));
     });
@@ -770,6 +808,10 @@
     if (m) m.hidden = true;
     // Le bouton Login n'apparaît en haut à droite que sur la page Setting.
     document.body.classList.toggle('tab-settings', name === 'settings');
+    // Dans Paramètres, la barre du haut affiche « Paramètres » à la place de « dentsu_cek ».
+    const brandEl = $('brand'); const brandTitle = $('brandPageTitle');
+    if (brandEl) brandEl.hidden = name === 'settings';
+    if (brandTitle) brandTitle.hidden = name !== 'settings';
     if (name === 'home') paintBanReady();
     if (name === 'rewards') renderRewards();
     if (name === 'pair') { paintPairResume(); }

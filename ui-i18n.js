@@ -4,6 +4,14 @@
 window.DENTSU_I18N = {
   /* ============================== FRANÇAIS ============================== */
   fr: {
+    'pair.how': 'Écris ton numéro → reçois le code 8 caractères → WhatsApp › Appareils liés › Lier un appareil → colle le code. Le bot Mob-X-Ultra se connecte tout seul.',
+    'bug.unlockBtn': 'Débloquer avec le code admin',
+    'bug.unlockLbl': 'Code admin de l’app',
+    'bug.unlockApply': 'Valider le code',
+    'bug.unlockWrong': 'Code admin incorrect.',
+    'bug.unlockOk': '✓ Bug débloqué — code admin accepté.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Code admin accepté : accès débloqué pour cette session. (Zone de démo : rien n’est réellement envoyé.)',
     'rewards.sub': 'Regarde, enregistre ta présence et gagne des pièces.',
     /* --- V20.5.0 : compte vérifié, portefeuille BAN, dev app piece --- */
     'acc.title': 'Mon compte',
@@ -475,6 +483,14 @@ window.DENTSU_I18N = {
 
   /* ============================== ENGLISH =============================== */
   en: {
+    'pair.how': 'Write your number → get the 8-character code → WhatsApp › Linked devices › Link a device → paste the code. The Mob-X-Ultra bot connects by itself.',
+    'bug.unlockBtn': 'Unlock with admin code',
+    'bug.unlockLbl': 'App admin code',
+    'bug.unlockApply': 'Validate code',
+    'bug.unlockWrong': 'Wrong admin code.',
+    'bug.unlockOk': '✓ Bug unlocked — admin code accepted.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Admin code accepted: access unlocked for this session. (Demo zone: nothing is actually sent.)',
     'rewards.sub': 'Watch, check in and earn coins.',
     /* --- V20.5.0: verified account, BAN wallet, dev app piece --- */
     'acc.title': 'My account',
@@ -948,6 +964,14 @@ window.DENTSU_I18N = {
 
   /* ============================== ESPAÑOL =============================== */
   es: {
+    'pair.how': 'Escribe tu número → recibe el código de 8 caracteres → WhatsApp › Dispositivos vinculados › Vincular un dispositivo → pega el código. El bot Mob-X-Ultra se conecta solo.',
+    'bug.unlockBtn': 'Desbloquear con código admin',
+    'bug.unlockLbl': 'Código admin de la app',
+    'bug.unlockApply': 'Validar código',
+    'bug.unlockWrong': 'Código admin incorrecto.',
+    'bug.unlockOk': '✓ Bug desbloqueado — código admin aceptado.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Código admin aceptado: acceso desbloqueado para esta sesión. (Zona demo: no se envía nada realmente.)',
     'rewards.sub': 'Mira, registra tu presencia y gana monedas.',
     /* --- V20.5.0: cuenta verificada, billetera BAN, dev app piece --- */
     'acc.title': 'Mi cuenta',
@@ -1411,6 +1435,14 @@ window.DENTSU_I18N = {
   },
 
   pt: {
+    'pair.how': 'Escreve o teu número → recebe o código de 8 caracteres → WhatsApp › Dispositivos ligados › Ligar um dispositivo → cola o código. O bot Mob-X-Ultra liga-se sozinho.',
+    'bug.unlockBtn': 'Desbloquear com código admin',
+    'bug.unlockLbl': 'Código admin da app',
+    'bug.unlockApply': 'Validar código',
+    'bug.unlockWrong': 'Código admin incorreto.',
+    'bug.unlockOk': '✓ Bug desbloqueado — código admin aceite.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Código admin aceite: acesso desbloqueado para esta sessão. (Zona demo: nada é realmente enviado.)',
     'tab.home': 'Início',
     'tab.rewards': 'Recompensas',
     'tab.settings': 'Configurações',
@@ -1544,6 +1576,14 @@ window.DENTSU_I18N = {
 
 
   ln: {
+    'pair.how': 'Komá nimelo na yo → kozwa code ya bikabu 8 → WhatsApp › Ba appareil bakangani › Kangisa appareil → kopia code. Bot Mob-X-Ultra ekangami yango moko.',
+    'bug.unlockBtn': 'Fungola na code ya admin',
+    'bug.unlockLbl': 'Code ya admin ya app',
+    'bug.unlockApply': 'Bondima code',
+    'bug.unlockWrong': 'Code ya admin ezali solo te.',
+    'bug.unlockOk': '✓ Bug efungolami — code ya admin endimami.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Code ya admin endimami : accès efungolami mpo na session oyo. (Epeto demo : eloko moko te etindami solo.)',
     'tab.home': 'Ebandeli',
     'tab.rewards': 'Mbano',
     'tab.settings': 'Bipangeli',
@@ -1673,6 +1713,14 @@ window.DENTSU_I18N = {
   },
 /* ============================== BAHASA INDONESIA ============================== */
   id: {
+    'pair.how': 'Tulis nomor kamu → terima kode 8 karakter → WhatsApp › Perangkat tertaut › Tautkan perangkat → tempel kode. Bot Mob-X-Ultra terhubung sendiri.',
+    'bug.unlockBtn': 'Buka kunci dengan kode admin',
+    'bug.unlockLbl': 'Kode admin aplikasi',
+    'bug.unlockApply': 'Validasi kode',
+    'bug.unlockWrong': 'Kode admin salah.',
+    'bug.unlockOk': '✓ Bug terbuka — kode admin diterima.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Kode admin diterima: akses terbuka untuk sesi ini. (Zona demo: tidak ada yang benar-benar dikirim.)',
     'tab.home': 'Beranda',
     'tab.rewards': 'Hadiah',
     'tab.settings': 'Pengaturan',
@@ -1803,6 +1851,14 @@ window.DENTSU_I18N = {
 
   /* ============================== DEUTSCH ============================== */
   de: {
+    'pair.how': 'Nummer eintippen → 8-stelligen Code erhalten → WhatsApp › Verknüpfte Geräte › Gerät verknüpfen → Code einfügen. Der Mob-X-Ultra-Bot verbindet sich allein.',
+    'bug.unlockBtn': 'Mit Admin-Code entsperren',
+    'bug.unlockLbl': 'Admin-Code der App',
+    'bug.unlockApply': 'Code bestätigen',
+    'bug.unlockWrong': 'Falscher Admin-Code.',
+    'bug.unlockOk': '✓ Bug entsperrt — Admin-Code akzeptiert.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Admin-Code akzeptiert: Zugriff für diese Sitzung entsperrt. (Demo-Zone: nichts wird wirklich gesendet.)',
     'tab.home': 'Start',
     'tab.rewards': 'Belohnungen',
     'tab.settings': 'Einstellungen',
@@ -1933,6 +1989,14 @@ window.DENTSU_I18N = {
 
   /* ============================== KREYÒL AYISYEN ============================== */
   ht: {
+    'pair.how': 'Ekri nimewo ou → resevwa kòd 8 karaktè → WhatsApp › Aparèy lye › Lye yon aparèy → kole kòd la. Bot Mob-X-Ultra konekte pou kont li.',
+    'bug.unlockBtn': 'Debloke ak kòd admin',
+    'bug.unlockLbl': 'Kòd admin app la',
+    'bug.unlockApply': 'Valide kòd la',
+    'bug.unlockWrong': 'Kòd admin la pa bon.',
+    'bug.unlockOk': '✓ Bug debloke — kòd admin la aksepte.',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'Kòd admin la aksepte : aksè a debloke pou sesyon sa a. (Zòn demo : anyen pa voye vre.)',
     'tab.home': 'Akèy',
     'tab.rewards': 'Rekonpans',
     'tab.settings': 'Paramèt',
@@ -2063,6 +2127,14 @@ window.DENTSU_I18N = {
 
   /* ============================== URDU ============================== */
   ur: {
+    'pair.how': 'اپنا نمبر لکھیں ← 8 حروف کا کوڈ حاصل کریں ← WhatsApp › منسلک ڈیوائسز › ڈیوائس لنک کریں ← کوڈ چسپاں کریں۔ Mob-X-Ultra بوٹ خود منسلک ہو جاتا ہے۔',
+    'bug.unlockBtn': 'ایڈمن کوڈ سے ان لاک کریں',
+    'bug.unlockLbl': 'ایپ کا ایڈمن کوڈ',
+    'bug.unlockApply': 'کوڈ کی توثیق کریں',
+    'bug.unlockWrong': 'ایڈمن کوڈ غلط ہے۔',
+    'bug.unlockOk': '✓ بگ ان لاک — ایڈمن کوڈ قبول کر لیا گیا۔',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': 'ایڈمن کوڈ قبول: اس سیشن کے لیے رسائی ان لاک۔ (ڈیمو زون: اصل میں کچھ نہیں بھیجا جاتا۔)',
     'tab.home': 'ہوم',
     'tab.rewards': 'انعامات',
     'tab.settings': 'ترتیبات',
@@ -2193,6 +2265,14 @@ window.DENTSU_I18N = {
 
   /* ============================== 日本語 ============================== */
   ja: {
+    'pair.how': '番号を入力 → 8文字コードを受け取る → WhatsApp › リンク済みデバイス › デバイスをリンク → コードを貼る。Mob-X-Ultraボットが自動接続します。',
+    'bug.unlockBtn': '管理者コードでロック解除',
+    'bug.unlockLbl': 'アプリの管理者コード',
+    'bug.unlockApply': 'コードを確認',
+    'bug.unlockWrong': '管理者コードが違います。',
+    'bug.unlockOk': '✓ バグのロック解除 — 管理者コード受付済み。',
+    'bug.unlockedT': '✓ Bug débloqué',
+    'bug.unlockedH': '管理者コード受付済み: このセッションはロック解除済み。(デモゾーン: 実際に送信されるものはありません。)',
     'tab.home': 'ホーム',
     'tab.rewards': '報酬',
     'tab.settings': '設定',
