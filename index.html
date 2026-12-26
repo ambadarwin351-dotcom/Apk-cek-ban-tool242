@@ -128,7 +128,7 @@
           <h2 class="accueil-title">ACCEUIL</h2>
           <p class="accueil-sub">L’accueil de dentsu_cek : vérification, bannissement simulé, jumelage et récompenses, réunis dans une seule application.</p>
           <div class="accueil-stats" aria-hidden="true">
-            <div class="acc-stat"><b data-ver>V20.10.1</b><span>Version</span></div>
+            <div class="acc-stat"><b data-ver>V20.10.2</b><span>Version</span></div>
             <div class="acc-stat"><b>10</b><span>Langues</span></div>
             <div class="acc-stat"><b>PWA</b><span>Hors ligne</span></div>
           </div>
@@ -177,6 +177,15 @@
             <p class="bug-unlocked-text" data-i18n="bug.unlockedH">Code admin accepté : Send Bug envoie le message simple à la cible saisie (numéro ou groupe).</p>
           </div>
           <p class="bug-honest">Premium/code admin requis : Send Bug envoie un message texte simple à la cible saisie. Aucun payload destructeur.</p>
+        </div>
+        <div class="bug-fx" id="bugFx" hidden aria-hidden="true">
+          <div class="bug-fx-scan"></div>
+          <div class="bug-fx-card">
+            <p class="bug-fx-top">DENTSU CEK</p>
+            <p class="bug-fx-cmd" id="bugFxCmd"></p>
+            <p class="bug-fx-state" id="bugFxState">PRÉPARATION…</p>
+            <div class="bug-fx-bar"><i id="bugFxFill"></i></div>
+          </div>
         </div>
         <div class="spacer"></div>
       </section>
@@ -321,7 +330,7 @@
           <button class="set-row qbtn q-update" id="updateBtn" type="button" aria-label="Vérifier les mises à jour" data-i18n-aria="set.checkUpdate">
             <span class="row-ico ico-blue" data-icon="refresh"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.update">Mise à jour</span><span class="row-sub" data-i18n="set.updateSub">Vérifie si une nouvelle version est en ligne</span></span>
-            <span class="row-val q-badge" id="updateBadge" data-ver>V20.10.1</span>
+            <span class="row-val q-badge" id="updateBadge" data-ver>V20.10.2</span>
             <i class="q-spin" aria-hidden="true"></i>
             <span class="row-chev" data-icon="chev"></span>
           </button>
@@ -417,7 +426,7 @@
           <div class="set-row static">
             <span class="row-ico ico-gray" data-icon="tag"></span>
             <span class="row-txt"><span class="row-lbl" data-i18n="set.version">Version</span><span class="row-sub" data-i18n="set.versionSub">Version installée sur cet appareil</span></span>
-            <span class="row-val" id="verVal" data-ver>V20.10.1</span>
+            <span class="row-val" id="verVal" data-ver>V20.10.2</span>
           </div>
           <button class="set-row" type="button" data-sub="appinfo">
             <span class="row-ico ico-indigo" data-icon="info"></span>

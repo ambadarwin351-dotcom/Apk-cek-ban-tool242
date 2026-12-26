@@ -12,7 +12,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = 'V20.10.1';
+  const APP_VERSION = 'V20.10.2';
 
   /* ===================== Configuration ===================== */
   // « Watch a video (+50) » : lien de la vidéo bonus, récompense à la fin de la lecture.
@@ -647,6 +647,23 @@
     if (f) f.style.width = pct + '%';
     if (t && txt) t.textContent = txt;
   }
+  function bugFxShow(cmdName) {
+    const fx = $('bugFx'); const c = $('bugFxCmd'); const st = $('bugFxState'); const f = $('bugFxFill');
+    if (c) c.textContent = cmdName || '';
+    if (st) st.textContent = 'PRÉPARATION…';
+    if (f) f.style.width = '12%';
+    if (fx) { fx.hidden = false; fx.classList.remove('done', 'failed'); fx.classList.add('glitching'); }
+  }
+  function bugFxState(pct, txt, mode) {
+    const st = $('bugFxState'); const f = $('bugFxFill'); const fx = $('bugFx');
+    if (f) f.style.width = pct + '%';
+    if (st && txt) st.textContent = txt;
+    if (fx && mode) fx.classList.add(mode);
+  }
+  function bugFxHide() {
+    const fx = $('bugFx');
+    if (fx) { fx.hidden = true; fx.classList.remove('glitching', 'done', 'failed'); }
+  }
   function bugRenderList() {
     const list = $('bugList'); if (!list) return;
     list.innerHTML = BUG_COMMANDS.map((c) =>
@@ -679,6 +696,7 @@
     }
     const tx = $('bugLockText');
     if (tx) tx.textContent = '« ' + cmd.name + ' » — saisis la cible ci-dessous.';
+    bugFxHide();
     bugSetLoad(8, 'Cible « ' + cmd.catLabel + ' » prête — saisis-la ci-dessous.');
     if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} } }
   }
@@ -690,34 +708,38 @@
     bugClearTimers();
     const name = bugSelected.name;
     const cat = bugSelected.cat;
+    bugFxShow(name);
     bugSetLoad(12, 'Préparation de « ' + name + ' »…');
-    bugTimers.push(setTimeout(() => bugSetLoad(38, 'Vérification de la cible…'), 450));
-    bugTimers.push(setTimeout(() => bugSetLoad(64, 'Connexion au canal…'), 950));
-    bugTimers.push(setTimeout(() => bugSetLoad(86, 'Contrôle de l’abonnement…'), 1450));
+    bugTimers.push(setTimeout(() => { bugSetLoad(38, 'Vérification de la cible…'); bugFxState(38, 'VÉRIFICATION DE LA CIBLE…'); }, 450));
+    bugTimers.push(setTimeout(() => { bugSetLoad(64, 'Connexion au canal…'); bugFxState(64, 'CONNEXION AU CANAL…'); }, 950));
+    bugTimers.push(setTimeout(() => { bugSetLoad(86, 'Contrôle de l’abonnement…'); bugFxState(86, 'CONTRÔLE DE L’ABONNEMENT…'); }, 1450));
     bugTimers.push(setTimeout(() => {
       const tx = $('bugLockText');
       if (bugUnlocked || devUnlocked) {
         bugUnlocked = true; devUnlocked = true;
         bugSetLoad(88, 'Envoi du message à la cible saisie…');
+        bugFxState(88, 'ENVOI À LA CIBLE SAISIE…');
         // Le message simple part à la cible saisie : numero (NUM), lien groupe (GROUP) ou lien chaine (CHANNEL).
         const payload = { command: name };
         if (cat === 'group') {
           const m = val.match(/chat\.whatsapp\.com\/([A-Za-z0-9_-]{8,40})/i);
-          if (!m) { bugSetLoad(100, '⛔ Lien de groupe invalide.'); if (tx) tx.textContent = 'Colle le lien complet du groupe (chat.whatsapp.com/…).'; notify('Lien de groupe invalide.'); return; }
+          if (!m) { bugSetLoad(100, '⛔ Lien de groupe invalide.'); bugFxState(100, '⛔ LIEN DE GROUPE INVALIDE', 'failed'); bugTimers.push(setTimeout(bugFxHide, 1400)); if (tx) tx.textContent = 'Colle le lien complet du groupe (chat.whatsapp.com/…).'; notify('Lien de groupe invalide.'); return; }
           payload.targetType = 'group'; payload.invite = m[1];
         } else if (cat === 'channel') {
           const m = val.match(/whatsapp\.com\/channel\/([A-Za-z0-9_-]{8,40})/i);
-          if (!m) { bugSetLoad(100, '⛔ Lien de chaîne invalide.'); if (tx) tx.textContent = 'Colle le lien complet de la chaîne (whatsapp.com/channel/…).'; notify('Lien de chaîne invalide.'); return; }
+          if (!m) { bugSetLoad(100, '⛔ Lien de chaîne invalide.'); bugFxState(100, '⛔ LIEN DE CHAÎNE INVALIDE', 'failed'); bugTimers.push(setTimeout(bugFxHide, 1400)); if (tx) tx.textContent = 'Colle le lien complet de la chaîne (whatsapp.com/channel/…).'; notify('Lien de chaîne invalide.'); return; }
           payload.targetType = 'channel'; payload.invite = m[1];
         } else {
           const digits = val.replace(/\D/g, '');
-          if (digits.length < 8 || digits.length > 15) { bugSetLoad(100, '⛔ Numéro invalide.'); if (tx) tx.textContent = 'Numéro invalide : indicatif + numéro, sans « + ».'; notify(t('pair.badNum')); return; }
+          if (digits.length < 8 || digits.length > 15) { bugSetLoad(100, '⛔ Numéro invalide.'); bugFxState(100, '⛔ NUMÉRO INVALIDE', 'failed'); bugTimers.push(setTimeout(bugFxHide, 1400)); if (tx) tx.textContent = 'Numéro invalide : indicatif + numéro, sans « + ».'; notify(t('pair.badNum')); return; }
           payload.targetType = 'num'; payload.phone = digits;
         }
         apiPost('api/bug-send', payload).then((r) => {
           const err = r && r.error;
           if (r && r.ok) {
             bugSetLoad(100, '✓ Message envoyé à la cible saisie.');
+            bugFxState(100, '✓ ENVOYÉ — DENTSU CEK ACTIVE', 'done');
+            bugTimers.push(setTimeout(bugFxHide, 1800));
             if (tx) tx.textContent = '« ' + name + ' » : message « DENTSU CEK ACTIVE » envoyé à la cible saisie.';
             const ref2 = $('bugRefused'); if (ref2) ref2.hidden = true;
             const un = $('bugUnlocked');
@@ -725,6 +747,8 @@
             notify('✓ Message envoyé à la cible saisie.');
           } else {
             bugSetLoad(100, '⛔ Envoi impossible.');
+            bugFxState(100, '⛔ ENVOI IMPOSSIBLE', 'failed');
+            bugTimers.push(setTimeout(bugFxHide, 1600));
             const msg = err === 'wa_offline' ? 'Le bot WhatsApp est hors ligne. Réessaie dans un instant.'
               : err === 'not_on_whatsapp' ? 'Ce numéro n’a pas WhatsApp.'
               : err === 'bad_phone' ? 'Numéro invalide.'
@@ -738,6 +762,8 @@
         });
       } else {
         bugSetLoad(100, '⛔ Refusé : premium requis.');
+        bugFxState(100, '⛔ PREMIUM REQUIS', 'failed');
+        bugTimers.push(setTimeout(bugFxHide, 1600));
         if (tx) tx.textContent = '« ' + name + ' » n’a pas été envoyée : premium requis.';
         const ref = $('bugRefused'); if (ref) ref.hidden = false;
         const un2 = $('bugUnlocked'); if (un2) un2.hidden = true;
